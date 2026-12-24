@@ -1,0 +1,5 @@
+loaded 313 train / 34 val records, 56 benchmark sets, 0s
+transformer seed 0 epoch 1: loss 0.6784 val pair accuracy 0.4197
+transformer_s0: chose size 1 rule uf thr 0.5 (made-up val ARI 0.734) -> BENCHMARK mean ARI 0.408 (oracle at that size 0.532)
+SUMMARY {"transformer": 0.40750980374152945, "plain": 0.3337426858863935, "tuned": 0.388682386887726, "asher_combine": 0.3492448611729707, "settle": 0.41264630241977546, "best_bean_baseline": "settle", "transformer_minus_best": [-0.005136498678245969, -0.05436273928200523, 0.0425537963101738], "transformer_minus_plain": [0.073767117855136, 0.004425539782749665, 0.14772825112651242], "verdict": "NO WIN"}
+MERGE DONE

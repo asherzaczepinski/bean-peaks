@@ -1,0 +1,355 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,tikz,microtype,caption,hyperref,longtable}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\captionsetup{font=small,labelfont=bf}
+
+\title{No Size to Choose: Averaging Bean-Shaped Density Peaks over Every Size, with Density-Valley Cuts}
+\author{Asher Zaczepinski\thanks{Independent research. Implementation and experiments were carried out with the
+help of Claude (Anthropic), an AI assistant. Interactive demo (Size experimenter, ``Equilibrium'' mode) and code:
+\url{https://github.com/asherzaczepinski/bean-peaks}.}}
+\date{December 24, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\emph{Bean peaks} is a density-based clustering method in which every point carries an oval bent along the line its
+neighbours make; points where many ovals overlap are dense, and every point climbs to a dense peak. Like most
+density methods it has one setting that decides almost everything: the size of the ovals. Too small and real groups
+break into pieces; too large and neighbouring groups melt together. On 24 ordinary 2-D clustering benchmarks, bean
+peaks at its default size scores a mean adjusted Rand index (ARI) of 0.423, and even the single best size
+(chosen by looking at the answers) only reaches 0.528.
+We remove the choice. We run bean peaks at all 40 sizes on the slider, keep the sizes before everything has merged
+into one group, and for every pair of neighbouring points record the share of those sizes in which the two are in
+the same group. Pairs that are together more often than not are linked, and the linked pieces are the groups (if
+that links everything, the cut-off is raised until at least two groups remain). Then a density check looks inside
+each group: laid out along its bean and smoothed into a density profile, a group whose profile has a real valley
+(found by the second derivative, deeper than 30\% and than two standard deviations of chance wobble) is two hills,
+and is cut there. With no size chosen and no number of groups given, this scores 0.761 on the 24 benchmarks
+(0.717 without the density check), clearly ahead of every method we compared that also has to find the number of
+groups itself, including k-means, Gaussian mixtures and Ward linkage ($0.634$--$0.640$; lead $+0.12$, 95\%
+bootstrap intervals above zero). On 21 fresh datasets that played no part in designing the method it ties k-means
+(0.599 each) and is clearly ahead of the rest except Ward and mean shift; over all 45 datasets it is clearly ahead of
+all of them, narrowly so for k-means. It is weakest on two heavily overlapping round groups.
+The averaging idea is not new: it is evidence accumulation clustering (Fred and Jain, 2005) applied across the size
+of one method. One ingredient we tried, weighting each size by how settled the groups around each point are, did
+not help, and we report that plainly.
+\end{abstract}
+
+\section{What the method is, in plain words}
+\paragraph{The goal.} Clustering means sorting points into groups without being told what the groups are. Our base
+method, \emph{bean peaks}, finds groups as hills of density. But how big a hill counts depends on one setting, the
+\emph{size}, and the right size changes from dataset to dataset, and even from one part of a dataset to another.
+\emph{Equilibrium} is a way to use bean peaks without ever choosing the size.
+
+\paragraph{The idea.} Instead of trusting one size, ask every size and let them vote. Run bean peaks with tiny ovals,
+then slightly bigger ones, and so on up to huge ones: 40 answers in all. With tiny ovals the data falls into many small
+crumbs; as the ovals grow the crumbs join into real groups; with huge ovals everything melts into one blob. Two points
+that really belong together stay in the same group across most of the useful sizes. Two points from different groups
+are together only at the biggest sizes, where everything has melted. So for each pair of neighbouring points we ask:
+\emph{in what share of the useful sizes were you in the same group?} If more than half, they are linked; the linked
+points form the groups. ``Useful'' means before everything has melted into one group (and not so small that the
+answer is mostly crumbs). Finally, a density check looks inside every group: if the group's density, traced along
+its length, has two hills with a real valley between them, it is really two groups and is cut at the valley.
+
+\paragraph{An example.} On the \texttt{sipu/r15} benchmark (15 true groups), bean peaks at its default size merges
+everything into a single group (ARI 0). At size $0.62$ it gives 6 groups (ARI 0.44). The sizes from $0.2$ to $0.91$
+are useful (17 of the 40); from size $1.0$ on, everything is one group. Averaging over those 17 sizes links exactly
+the points that belong together: 15 groups, ARI 0.98. No size had to be chosen. The interactive demo (Size
+experimenter, Equilibrium mode, ``Watch it decide'') replays this size by size, with each group's bean outline.
+
+\begin{center}\fbox{\begin{minipage}{0.92\linewidth}\small
+\textbf{Equilibrium in five steps} (input: points; no size, no number of groups)
+\begin{enumerate}\itemsep2pt
+\item Run bean peaks at 40 sizes $c = 0.2, \dots, 8$ (log-spaced).
+\item Keep the sizes before the first one that gives a single group, and drop those giving more groups than a
+quarter of the points.
+\item For each point and each of its 10 nearest neighbours, compute $C$ = the share of kept sizes in which the two are
+in the same group.
+\item Link the pairs with $C \ge 0.5$; the linked pieces are the groups. If that gives one group, raise $0.5$ in steps
+of $0.05$ until there are at least two.
+\item \emph{Density cuts:} for each group of 16 or more points, trace its density along its bean; if there is a
+valley deeper than 30\% and than two standard deviations of chance wobble, cut the group there. Repeat.
+\end{enumerate}
+\end{minipage}}\end{center}
+
+\section{The size problem}
+\paragraph{Bean peaks in one paragraph.} Every point looks at its $k=30$ nearest neighbours and fits an oval to
+them: long along the direction the neighbours spread, short across it, and slightly bent if the neighbours curve.
+The oval's \emph{size} is $c$ times the distance to that $k$-th neighbour, so points in sparse areas get bigger ovals.
+A point's \emph{density} is the number of ovals that cover it. Each point then looks inside its own oval for the
+nearest point that is denser than itself and points to it; points with no denser point nearby are \emph{peaks}.
+Following the arrows from any point ends at a peak, and every peak is one group.
+
+\paragraph{Why size is hard.} The whole method rests on $c$. When $c$ is small, each oval covers only a few points,
+densities are noisy, and almost every bump becomes its own peak: a long group is cut into many short pieces. When
+$c$ is large, ovals reach across gaps, two neighbouring groups share one density hill, and they become one peak.
+Figure~\ref{fig:curve} shows the mean score over our 24 benchmarks at each of the 40 sizes on the slider. No size is
+good for all datasets at once, the best single size reaches only 0.528, and that best size could
+only be found by looking at the true answers. Different datasets, and different parts of one dataset, want
+different sizes.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=5.4cm,xmode=log,log basis x=10,xmin=0.2,xmax=8,ymin=0,ymax=0.9,
+  xlabel={bean size $c$ (log scale)},ylabel={mean ARI, 24 sets},grid=major,grid style={gray!20},
+  xtick={0.2,0.5,1,2,4,8},xticklabels={0.2,0.5,1,2,4,8},legend style={font=\small,at={(0.5,-0.3)},anchor=north,draw=none},legend cell align=left]
+\addplot[teal,very thick] coordinates {(0.2000,0.3144) (0.2198,0.3395) (0.2417,0.3614) (0.2656,0.3928) (0.2920,0.4091) (0.3209,0.4317) (0.3528,0.4519) (0.3878,0.4618) (0.4262,0.4867) (0.4685,0.4886) (0.5150,0.4899) (0.5661,0.4811) (0.6223,0.4839) (0.6840,0.4897) (0.7518,0.5278) (0.8264,0.4977) (0.9084,0.4897) (0.9985,0.4965) (1.0976,0.5047) (1.2065,0.4812) (1.3262,0.4601) (1.4577,0.4233) (1.6023,0.4144) (1.7613,0.2987) (1.9360,0.2433) (2.1281,0.1649) (2.3392,0.0993) (2.5713,0.0744) (2.8264,0.0530) (3.1067,0.0535) (3.4149,0.0210) (3.7537,0.0376) (4.1261,0.0210) (4.5354,0.0000) (4.9854,0.0000) (5.4799,0.0000) (6.0236,0.0000) (6.6211,0.0000) (7.2780,0.0000) (8.0000,0.0000)};
+\addlegendentry{bean peaks at one size}
+\addplot[orange!85!black,very thick,dashed,domain=0.2:8,samples=2] {0.7171};
+\addlegendentry{equilibrium, no size chosen (0.717)}
+\addplot[violet,very thick,dotted,domain=0.2:8,samples=2] {0.7614};
+\addlegendentry{equilibrium + density cuts (0.761)}
+\end{axis}\end{tikzpicture}
+\caption{Bean peaks scored at every size on the slider (solid) against the averaged result, which uses all sizes
+at once (dashed), and the averaged result with density cuts (dotted). Both are above every single size, including the best one, which could only be
+found by peeking at the answers.}\label{fig:curve}
+\end{figure}
+
+\section{The method}
+\paragraph{Step 1: run every size.} We run bean peaks at all 40 sizes on a log scale from $c=0.2$ to $c=8$. This is
+cheap: the ovals' shapes do not depend on $c$, so the expensive part is done once and each size only rescales.
+
+\paragraph{Step 2: keep the useful sizes.} At large sizes everything eventually merges into a single group; once
+that happens, every larger size says nothing, so we drop the first single-group size and everything after it. We
+also drop sizes that produce more groups than a quarter of the points, which are mostly crumbs. Call the kept sizes
+$T$.
+
+\paragraph{Step 3: average.} For each point $p$ and each of its 10 nearest neighbours $q$, we compute
+\[ C(p,q) \;=\; \frac{\text{number of kept sizes where $p$ and $q$ are in the same group}}{|T|}, \]
+a number between 0 (never together) and 1 (always together). This is the \emph{co-association} of the pair.
+
+\paragraph{Step 4: link and read off groups.} Pairs with $C(p,q) \ge 0.5$, together more often than not, are
+linked. The connected pieces of the links are the groups.
+
+\paragraph{Never one group.} If the links at $0.5$ join every point into one group, we raise the cut-off in steps of
+$0.05$ until at least two groups appear. (Without this rule three of the 24 datasets came out as a single group.)
+
+\paragraph{Step 5: density cuts.} Averaging can leave two real groups joined when they touch at every size. So we
+look inside each group of at least 16 points. We fit the group's bean (its long direction and gentle bend, as for a
+single point's oval), lay every point out along that direction, and smooth the positions into a density profile
+$f(u)$ with a Gaussian kernel about one local spacing wide. A \emph{valley} is a low point of $f$ where the slope
+turns from going down to going up, that is, where the second derivative $f''(u)>0$. With $M$ the height of the lower
+of the two hills on either side, the valley's depth is $1 - f(u)/M$. Since $f$ is built from a few hundred points, it
+wobbles by chance by about $1/\sqrt{M}$ (the spread of a count). We cut the group at its deepest valley if that valley
+is deeper than $0.3$ \emph{and} than $2/\sqrt{M}$, two standard deviations of wobble, and repeat on the two pieces
+until no group has such a valley. A group that is one smooth hill is never touched, so this step can only split.
+
+\paragraph{An option that did not help: weighting by how settled each size is.} Our original idea was to trust the
+sizes where the groups are in \emph{equilibrium}. Around each point, at each size, we measured the share of its 10
+neighbours whose together-or-apart status is the same at the next size down and the next size up, and weighted that
+size by the product of the two points' settledness, squared. Table~\ref{tab:weight} shows that this weighting does
+not beat the plain average; the plain average is the method we recommend.
+
+\section{Where this sits: related work}
+The core idea, running a clustering method many times and linking points that land together most of the time, is
+\emph{evidence accumulation clustering} \cite{fred2005}, part of the wider family of cluster ensembles
+\cite{strehl2002} and consensus clustering \cite{monti2003}. Usually the many runs come from random restarts or
+random subsets of the data; here they come from sweeping the size of one method, which is closest in spirit to
+scale-space clustering, where groups that survive over a wide range of scales are taken as real \cite{leung2000}.
+Weighting the average by how reliable each part of each grouping is has been studied as locally weighted ensemble
+clustering \cite{huang2018}, which estimates reliability from the entropy of each cluster across the ensemble; our
+settledness weight is a different, cheaper estimate of the same thing, and it did not help here. Choosing a
+setting by how stable the result is under perturbation is stability-based validation \cite{lange2004}.
+HDBSCAN \cite{campello2013} also avoids one fixed density scale by building the whole hierarchy and keeping the most
+persistent clusters; density peaks \cite{rodriguez2014} and ToMATo \cite{chazal2013} are the methods closest to bean
+peaks itself. We did not run tuned versions of these three, which is a gap in the comparison
+(Section~\ref{sec:limits}).
+
+So this paper does not propose a new clustering principle. Its contribution is narrower: for a shape-aware
+density-peak method whose one weakness is the size, the plain evidence-accumulation recipe over the size removes
+that weakness; a simple density-valley check on each finished group repairs the joins that averaging leaves; and on
+ordinary clustering benchmarks this lifts the method from the bottom of the table to the top of the methods that must
+find the number of groups themselves. The valley check itself is a one-dimensional relative of mode-hunting and
+dip-style tests for multimodality; we did not use a formal test, only the count-noise rule above.
+
+\section{Experiments}
+\paragraph{Data.} \emph{Main set:} the 24 ordinary-clustering sets of our earlier study (groups of points rather than
+rings or lines) from the FCPS, SIPU, Graves and WUT collections, each subsampled to at most 260 points; the number of
+true groups ranges from 2 to 50. These 24 were used while designing the method. \emph{Fresh set:} 21 datasets that
+played no part in the design: the 18 two-dimensional Gaussian-mixture sets \texttt{g2mg\_2\_10}--\texttt{90} and
+\texttt{h2mg\_2\_10}--\texttt{90} of the same public benchmark collection (two groups each, overlap growing from
+10 to 90), plus the three ordinary-cluster sets of the original 56-set suite that were not among the 24
+(\texttt{fcps/lsun}, \texttt{sipu/compound}, \texttt{wut/twosplashes}). All are scaled to $[0.05, 0.95]$ on each axis
+and subsampled to 260 points, exactly like the main set.
+\paragraph{Code and data.} All code, the 45 prepared datasets (the benchmark points are from the public
+clustering benchmark collection of Gagolewski et al.), the evaluation scripts and the interactive demo are at
+\url{https://github.com/asherzaczepinski/bean-peaks}. The comparison methods are our own JavaScript implementations
+run with the automatic settings listed in Table~\ref{tab:notk}.
+\paragraph{Score.} Adjusted Rand index (ARI): 1 is a perfect match with the true groups, 0 is no better than
+chance. All methods are scored on exactly the same points.
+\paragraph{Comparison.} Each comparison is paired by dataset. The interval is a 95\% bootstrap interval for the
+mean difference (10{,}000 resamples of the datasets); ``clearly ahead'' means the whole interval is above zero.
+Win--loss--tie counts a difference over $0.01$ as a win or loss.
+
+\begin{table}[t]\centering\small
+\caption{Main set (24 datasets), methods that must find the number of groups themselves. Equilibrium with density
+cuts: mean ARI \textbf{0.761} (plain equilibrium 0.717). Differences are ours minus the method. HDBSCAN on the same
+sets scores $0.548$ as usually run and $0.676$ with noise points assigned to the nearest cluster (per-set values not
+stored, so no interval).}\label{tab:notk}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccc}\toprule
+Method & mean ARI & difference & 95\% interval & W--L--T & clearly ahead?\\\midrule
+Ward linkage (K by silhouette) & 0.640 & $+0.121$ & $[+0.03, +0.22]$ & 14--4--6 & yes \\
+Gaussian mixture (K by BIC) & 0.637 & $+0.124$ & $[+0.04, +0.23]$ & 14--5--5 & yes \\
+k-means (K by silhouette) & 0.634 & $+0.128$ & $[+0.05, +0.21]$ & 17--4--3 & yes \\
+Mean shift & 0.585 & $+0.177$ & $[+0.09, +0.26]$ & 18--2--4 & yes \\
+Spectral (K by eigengap) & 0.505 & $+0.256$ & $[+0.14, +0.37]$ & 19--4--1 & yes \\
+Louvain on a $k$-NN graph & 0.503 & $+0.258$ & $[+0.11, +0.40]$ & 17--7--0 & yes \\
+DBSCAN with a per-point radius & 0.458 & $+0.303$ & $[+0.16, +0.45]$ & 21--3--0 & yes \\
+DBSCAN ($\varepsilon=0.04$, minPts 5) & 0.447 & $+0.314$ & $[+0.17, +0.47]$ & 18--3--3 & yes \\
+\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[t]\centering\small
+\caption{Fresh set (21 datasets never used in the design) and all 45 datasets together. Equilibrium with density
+cuts: \textbf{0.599} on the fresh set, \textbf{0.686} on all 45. Differences are ours minus the method.}\label{tab:fresh}
+\resizebox{\linewidth}{!}{\begin{tabular}{lcccc|cccc}\toprule
+ & \multicolumn{4}{c|}{fresh 21} & \multicolumn{4}{c}{all 45}\\
+Method & mean & difference & 95\% interval & W--L & mean & difference & 95\% interval & W--L\\\midrule
+k-means (K by silhouette) & 0.599 & $-0.000$ & $[-0.09, +0.10]$ & 5--10 & 0.618 & $+0.068$ & $[+0.004, +0.13]$ & 22--14\\
+Ward linkage (K by silhouette) & 0.565 & $+0.033$ & $[-0.05, +0.13]$ & 10--7 & 0.605 & $+0.080$ & $[+0.02, +0.15]$ & 24--11\\
+Mean shift & 0.560 & $+0.039$ & $[-0.06, +0.15]$ & 5--12 & 0.573 & $+0.112$ & $[+0.04, +0.18]$ & 23--14\\
+Gaussian mixture (K by BIC) & 0.399 & $+0.200$ & $[+0.12, +0.28]$ & 15--3 & 0.526 & $+0.160$ & $[+0.10, +0.23]$ & 29--8\\
+DBSCAN with a per-point radius & 0.303 & $+0.295$ & $[+0.17, +0.42]$ & 19--1 & 0.386 & $+0.299$ & $[+0.21, +0.40]$ & 40--4\\
+DBSCAN ($\varepsilon=0.04$, minPts 5) & 0.286 & $+0.313$ & $[+0.24, +0.39]$ & 20--0 & 0.372 & $+0.314$ & $[+0.23, +0.40]$ & 38--3\\
+Spectral (K by eigengap) & 0.274 & $+0.325$ & $[+0.22, +0.44]$ & 20--0 & 0.398 & $+0.288$ & $[+0.21, +0.37]$ & 39--4\\
+Louvain on a $k$-NN graph & 0.190 & $+0.409$ & $[+0.30, +0.52]$ & 21--0 & 0.357 & $+0.328$ & $[+0.24, +0.42]$ & 38--7\\
+\midrule
+Bean peaks at the default size & 0.582 & $+0.017$ & $[-0.05, +0.08]$ & 8--7 & & & & \\
+\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[t]\centering\small
+\caption{Parts of the method (mean ARI, main set of 24).}\label{tab:weight}
+\resizebox{\linewidth}{!}{\begin{tabular}{lc}\toprule
+ & mean ARI\\\midrule
+Plain average + density cuts (the method) & \textbf{0.761}\\
+Plain average (every kept size counts the same) & 0.717\\
+Weighted by settledness & 0.663\\
+\midrule
+Bean peaks at the default size ($c\approx1.46$) & 0.423\\
+Bean peaks at the best single size ($c\approx0.75$, chosen by peeking) & 0.528\\
+\bottomrule\end{tabular}}\end{table}
+
+\paragraph{Main set (Table~\ref{tab:notk}).} Averaging over every size beats every single size of bean peaks by a
+wide margin ($0.717$ against $0.528$ for the best one). The density cuts add another $0.044$: they cut 10 groups on 7
+of the 24 datasets (for example two touching blobs in \texttt{wut/z3}, $0.61\to0.99$, and joined pairs in
+\texttt{sipu/s1}, $0.68\to0.86$) and, because a group that is one smooth hill is never touched, they made no dataset
+worse. With them, the method is clearly ahead of every comparison method, including the three strongest, k-means,
+Gaussian mixtures and Ward linkage with the number of groups picked by silhouette or BIC, by about $0.12$ with every
+interval above zero.
+
+\paragraph{Fresh set (Table~\ref{tab:fresh}).} On data it was not designed on, the picture is more modest. It ties
+k-means ($0.599$ each, and k-means wins more of the individual datasets, 10 to 5), is slightly but not clearly ahead
+of Ward and mean shift, and is clearly ahead of Gaussian mixtures, spectral clustering, Louvain and both DBSCANs. The
+fresh set is mostly pairs of round Gaussian groups, which suit k-means: as the two groups overlap more (overlap 50
+and 60), our method tends to keep them as one group (ARI $0.30$--$0.38$) where k-means with two groups still gets
+$0.68$--$0.71$. Where groups are stretched or uneven it wins big (\texttt{fcps/lsun} $1.00$ vs k-means $0.59$,
+\texttt{wut/twosplashes} $1.00$ vs $0.32$). Plain bean peaks at its default size does almost as well here ($0.582$):
+on easy two-group data the size matters less. Over all 45 datasets the method is clearly ahead of every comparison
+method, narrowly for k-means (interval $[+0.004, +0.13]$); note that 24 of the 45 helped shape the method.
+
+\paragraph{Weighting (Table~\ref{tab:weight}).} The settledness weighting, which was the only part of the method that
+was our own idea, scores lower than the plain average ($0.663$ against $0.717$). The gain
+comes from averaging, not from the weighting.
+
+\section{Limitations}\label{sec:limits}
+\begin{itemize}
+\item \textbf{Small evaluation.} 45 datasets of at most 260 points each, 18 of them from one family (two Gaussian
+groups); larger data may behave differently.
+\item \textbf{Overlapping round groups.} The method's clearest weakness: two heavily overlapping round groups are
+often kept as one, where k-means does better.
+\item \textbf{Choices made after seeing the data.} We picked the plain average over the weighted one, and added the
+never-one-group rule, after seeing results on these same 24 sets, and chose the density-cut setting (valley over
+$0.3$ and over two standard deviations) after trying four settings on them (they scored $0.717$--$0.774$; two
+standard deviations is the conventional level). These choices flatter the main-set numbers somewhat; the fresh set
+is the honest check. The 50\% cut-off was fixed in advance as ``together more often than not''; a 60\% cut-off scores higher
+(0.763) but we found that by trying it on these sets, so we do not report it as the result.
+\item \textbf{Missing baselines.} No tuned HDBSCAN, density peaks or ToMATo with per-set values and intervals; these
+are the methods most likely to match or beat ours.
+\item \textbf{Cost.} The method runs bean peaks 40 times and stores pairwise co-associations; on 260 points this takes
+milliseconds and grows with the number of points times the number of neighbours kept.
+\item \textbf{Not new in principle.} The method is evidence accumulation over a scale sweep; the novelty is only in
+applying it to this base method and in the measured result.
+\end{itemize}
+
+\section{Conclusion}
+Bean peaks has one setting that matters, the size, and no single size works across datasets. Running every size,
+linking points that are together more often than not, and cutting any resulting group whose density profile has a
+real valley removes the choice and lifts bean peaks from 0.423 (default size) to 0.761 on 24 ordinary clustering
+benchmarks, clearly ahead of every method we compared that also has to find the number of groups itself. On 21 fresh
+datasets the lead shrinks to a tie with k-means, mainly because of overlapping round groups. The averaging is a known
+idea, evidence accumulation; what this study adds is its use to remove a density method's size, the density-valley
+cut, and an honest measurement, including the negative result that weighting sizes by their settledness does not
+help.
+
+\appendix
+\section{Per-dataset results}
+\begin{center}\small
+\begin{longtable}{lccccc}\toprule
+Dataset & points & true groups & default size & equilibrium & + density cuts\\\midrule\endhead
+\texttt{fcps/engytime} & 260 & 2 & 0.795 & 0.816 & 0.816 \\
+\texttt{fcps/twodiamonds} & 260 & 2 & 0.985 & 0.985 & 0.985 \\
+\texttt{fcps/wingnut} & 260 & 2 & 0.614 & 0.985 & 0.985 \\
+\texttt{graves/dense} & 200 & 2 & 0.960 & 0.960 & 0.960 \\
+\texttt{other/hdbscan} & 260 & 7 & 0.100 & 0.597 & 0.597 \\
+\texttt{sipu/a1} & 260 & 20 & 0.095 & 0.248 & 0.248 \\
+\texttt{sipu/a2} & 260 & 35 & 0.045 & 0.287 & 0.287 \\
+\texttt{sipu/a3} & 260 & 50 & 0.000 & 0.304 & 0.304 \\
+\texttt{sipu/aggregation} & 260 & 7 & 0.675 & 0.748 & 0.853 \\
+\texttt{sipu/d31} & 260 & 31 & 0.060 & 0.448 & 0.448 \\
+\texttt{sipu/flame} & 240 & 2 & 0.950 & 1.000 & 1.000 \\
+\texttt{sipu/r15} & 260 & 15 & 0.000 & 0.982 & 0.982 \\
+\texttt{sipu/s1} & 260 & 15 & 0.170 & 0.678 & 0.855 \\
+\texttt{sipu/s2} & 260 & 15 & 0.000 & 0.768 & 0.843 \\
+\texttt{sipu/s3} & 260 & 15 & 0.000 & 0.478 & 0.478 \\
+\texttt{sipu/s4} & 260 & 15 & 0.000 & 0.192 & 0.293 \\
+\texttt{sipu/unbalance} & 260 & 8 & 0.903 & 0.946 & 0.997 \\
+\texttt{wut/mk1} & 260 & 3 & 0.988 & 0.988 & 0.988 \\
+\texttt{wut/trajectories} & 260 & 4 & 1.000 & 1.000 & 1.000 \\
+\texttt{wut/x1} & 120 & 3 & 0.666 & 1.000 & 1.000 \\
+\texttt{wut/x2} & 120 & 3 & 0.000 & 0.696 & 0.696 \\
+\texttt{wut/x3} & 185 & 4 & 0.000 & 0.725 & 0.903 \\
+\texttt{wut/z2} & 260 & 5 & 0.540 & 0.763 & 0.763 \\
+\texttt{wut/z3} & 260 & 4 & 0.614 & 0.614 & 0.991 \\
+\bottomrule\end{longtable}\end{center}
+
+\begin{center}\small
+\setlength{\tabcolsep}{4pt}\footnotesize
+\begin{longtable}{lccccccc}\toprule
+Fresh dataset & equil. & + density & bean, default & k-means & GMM & Ward & mean shift\\\midrule\endhead
+\texttt{g2mg\_2\_10} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+\texttt{g2mg\_2\_20} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+\texttt{g2mg\_2\_30} & 0.94 & 0.94 & 0.97 & 0.98 & 0.98 & 0.94 & 0.98 \\
+\texttt{g2mg\_2\_40} & 0.82 & 0.82 & 0.73 & 0.80 & 0.82 & 0.71 & 0.84 \\
+\texttt{g2mg\_2\_50} & 0.38 & 0.38 & 0.69 & 0.71 & 0.00 & 0.58 & 0.69 \\
+\texttt{g2mg\_2\_60} & 0.30 & 0.30 & 0.56 & 0.68 & 0.00 & 0.64 & 0.65 \\
+\texttt{g2mg\_2\_70} & 0.28 & 0.28 & 0.38 & 0.44 & 0.00 & 0.43 & 0.42 \\
+\texttt{g2mg\_2\_80} & 0.24 & 0.24 & 0.32 & 0.29 & 0.00 & 0.31 & 0.26 \\
+\texttt{g2mg\_2\_90} & 0.13 & 0.13 & 0.00 & 0.07 & 0.00 & 0.20 & 0.00 \\
+\texttt{h2mg\_2\_10} & 1.00 & 1.00 & 1.00 & 1.00 & 0.81 & 1.00 & 1.00 \\
+\texttt{h2mg\_2\_20} & 0.94 & 0.94 & 0.94 & 0.95 & 0.97 & 0.82 & 0.95 \\
+\texttt{h2mg\_2\_30} & 0.00 & 0.75 & 0.74 & 0.74 & 0.51 & 0.77 & 0.77 \\
+\texttt{h2mg\_2\_40} & 0.56 & 0.56 & 0.53 & 0.59 & 0.27 & 0.54 & 0.58 \\
+\texttt{h2mg\_2\_50} & 0.48 & 0.48 & 0.45 & 0.48 & 0.00 & 0.46 & 0.52 \\
+\texttt{h2mg\_2\_60} & 0.46 & 0.46 & 0.52 & 0.57 & 0.13 & 0.38 & 0.59 \\
+\texttt{h2mg\_2\_70} & 0.25 & 0.25 & 0.29 & 0.26 & 0.00 & 0.19 & 0.24 \\
+\texttt{h2mg\_2\_80} & 0.30 & 0.30 & 0.00 & 0.13 & 0.00 & 0.14 & 0.00 \\
+\texttt{h2mg\_2\_90} & 0.25 & 0.25 & 0.25 & 0.25 & 0.00 & 0.08 & 0.00 \\
+\texttt{fcps/lsun} & 1.00 & 1.00 & 0.83 & 0.59 & 0.76 & 0.53 & 0.58 \\
+\texttt{sipu/compound} & 0.71 & 0.51 & 0.43 & 0.73 & 0.75 & 0.75 & 0.54 \\
+\texttt{wut/twosplashes} & 1.00 & 1.00 & 0.60 & 0.32 & 0.38 & 0.41 & 0.15 \\
+\bottomrule\end{longtable}\end{center}
+
+\begin{thebibliography}{99}\small
+\bibitem{campello2013} R.~J.~G.~B.~Campello, D.~Moulavi, J.~Sander. Density-based clustering based on hierarchical density estimates. \emph{PAKDD}, 2013.
+\bibitem{chazal2013} F.~Chazal, L.~J.~Guibas, S.~Y.~Oudot, P.~Skraba. Persistence-based clustering in Riemannian manifolds. \emph{Journal of the ACM} 60(6), 2013.
+\bibitem{fred2005} A.~L.~N.~Fred, A.~K.~Jain. Combining multiple clusterings using evidence accumulation. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence} 27(6), 2005.
+\bibitem{huang2018} D.~Huang, C.-D.~Wang, J.-H.~Lai. Locally weighted ensemble clustering. \emph{IEEE Transactions on Cybernetics} 48(5), 2018.
+\bibitem{lange2004} T.~Lange, V.~Roth, M.~L.~Braun, J.~M.~Buhmann. Stability-based validation of clustering solutions. \emph{Neural Computation} 16(6), 2004.
+\bibitem{leung2000} Y.~Leung, J.-S.~Zhang, Z.-B.~Xu. Clustering by scale-space filtering. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence} 22(12), 2000.
+\bibitem{monti2003} S.~Monti, P.~Tamayo, J.~Mesirov, T.~Golub. Consensus clustering: a resampling-based method for class discovery and visualization of gene expression microarray data. \emph{Machine Learning} 52, 2003.
+\bibitem{rodriguez2014} A.~Rodriguez, A.~Laio. Clustering by fast search and find of density peaks. \emph{Science} 344(6191), 2014.
+\bibitem{strehl2002} A.~Strehl, J.~Ghosh. Cluster ensembles: a knowledge reuse framework for combining multiple partitions. \emph{Journal of Machine Learning Research} 3, 2002.
+\end{thebibliography}
+\end{document}

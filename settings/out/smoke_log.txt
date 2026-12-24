@@ -1,0 +1,55 @@
+loaded 385 train / 46 held-out made-up sets, 24 benchmark sets, 420 settings, 0s, cuda
+  transformer seed 0 epoch 1: loss 0.1934, held-out made-up ARI 0.576
+transformer seed 0 plain: held-out made-up ARI 0.576
+transformer seed 0 8 turns: held-out made-up ARI 0.591
+  deep net seed 0 epoch 1: loss 0.1953, held-out made-up ARI 0.541
+deep net seed 0 plain: held-out made-up ARI 0.541
+deep net seed 0 8 turns: held-out made-up ARI 0.565
+chosen on held-out made-up sets: transformer seed 0 tta True (0.591), deep net seed 0 tta True (0.565)
+
+== held-out made-up sets (46 sets) mean ARI
+  transformer                      0.591
+  deep net                         0.565
+  default (k30, size 1.5)          0.469
+  best fixed setting               0.609
+  self-grade picks                 0.382
+  playground tuner                 0.528
+  oracle (best setting per set)    0.838
+  transformer - default (k30, size 1.5)  +0.122 [+0.031, +0.211]  wins on 30, loses on 12
+  transformer - best fixed setting       -0.018 [-0.065, +0.028]  wins on 13, loses on 18
+  transformer - deep net                 +0.025 [-0.040, +0.090]  wins on 22, loses on 18
+  transformer - self-grade picks         +0.208 [+0.084, +0.325]  wins on 33, loses on 13
+  transformer - playground tuner         +0.062 [-0.028, +0.148]  wins on 27, loses on 18
+
+== TEST: 24 ordinary-clustering benchmarks (24 sets) mean ARI
+  transformer                      0.601
+  deep net                         0.547
+  default (k30, size 1.5)          0.405
+  best fixed setting               0.662
+  self-grade picks                 0.247
+  playground tuner                 0.405
+  oracle (best setting per set)    0.897
+  transformer - default (k30, size 1.5)  +0.197 [+0.063, +0.335]  wins on 16, loses on 5
+  transformer - best fixed setting       -0.060 [-0.134, +0.012]  wins on 5, loses on 12
+  transformer - deep net                 +0.054 [-0.033, +0.145]  wins on 10, loses on 10
+  transformer - self-grade picks         +0.354 [+0.218, +0.486]  wins on 19, loses on 5
+  transformer - playground tuner         +0.196 [+0.062, +0.330]  wins on 15, loses on 6
+
+SUMMARY transformer 0.601 | deep net 0.547 | default 0.405 | best fixed 0.662 | oracle 0.897 | verdict NO WIN
+Traceback (most recent call last):
+  File "/root/radius/settings/train.py", line 164, in <module>
+    json.dump({"val": {k: float(v.mean()) for k, v in Sv.items()}, "val_diffs": Dv,
+  File "/opt/conda/lib/python3.11/json/__init__.py", line 179, in dump
+    for chunk in iterable:
+  File "/opt/conda/lib/python3.11/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/opt/conda/lib/python3.11/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/opt/conda/lib/python3.11/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/opt/conda/lib/python3.11/json/encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "/opt/conda/lib/python3.11/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type float32 is not JSON serializable

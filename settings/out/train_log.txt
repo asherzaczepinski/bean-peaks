@@ -1,0 +1,61 @@
+loaded 27014 train / 3002 held-out made-up sets, 24 benchmark sets, 420 settings, 15s, cuda
+  transformer seed 0 epoch 4: loss 0.0606, held-out made-up ARI 0.726
+  transformer seed 0 epoch 8: loss 0.0553, held-out made-up ARI 0.735
+  transformer seed 0 epoch 12: loss 0.0519, held-out made-up ARI 0.736
+  transformer seed 0 epoch 16: loss 0.0494, held-out made-up ARI 0.741
+  transformer seed 0 epoch 20: loss 0.0482, held-out made-up ARI 0.744
+transformer seed 0 plain: held-out made-up ARI 0.744
+transformer seed 0 8 turns: held-out made-up ARI 0.742
+  transformer seed 1 epoch 4: loss 0.0610, held-out made-up ARI 0.726
+  transformer seed 1 epoch 8: loss 0.0554, held-out made-up ARI 0.729
+  transformer seed 1 epoch 12: loss 0.0522, held-out made-up ARI 0.736
+  transformer seed 1 epoch 16: loss 0.0494, held-out made-up ARI 0.743
+  transformer seed 1 epoch 20: loss 0.0484, held-out made-up ARI 0.743
+transformer seed 1 plain: held-out made-up ARI 0.743
+transformer seed 1 8 turns: held-out made-up ARI 0.744
+  deep net seed 0 epoch 4: loss 0.0644, held-out made-up ARI 0.718
+  deep net seed 0 epoch 8: loss 0.0595, held-out made-up ARI 0.729
+  deep net seed 0 epoch 12: loss 0.0568, held-out made-up ARI 0.730
+  deep net seed 0 epoch 16: loss 0.0549, held-out made-up ARI 0.734
+  deep net seed 0 epoch 20: loss 0.0541, held-out made-up ARI 0.734
+deep net seed 0 plain: held-out made-up ARI 0.734
+deep net seed 0 8 turns: held-out made-up ARI 0.734
+  deep net seed 1 epoch 4: loss 0.0644, held-out made-up ARI 0.719
+  deep net seed 1 epoch 8: loss 0.0598, held-out made-up ARI 0.724
+  deep net seed 1 epoch 12: loss 0.0571, held-out made-up ARI 0.725
+  deep net seed 1 epoch 16: loss 0.0551, held-out made-up ARI 0.732
+  deep net seed 1 epoch 20: loss 0.0543, held-out made-up ARI 0.732
+deep net seed 1 plain: held-out made-up ARI 0.732
+deep net seed 1 8 turns: held-out made-up ARI 0.731
+chosen on held-out made-up sets: transformer seed 1 tta True (0.744), deep net seed 0 tta True (0.734)
+
+== held-out made-up sets (3002 sets) mean ARI
+  transformer                      0.744
+  deep net                         0.734
+  default (k30, size 1.5)          0.494
+  best fixed setting               0.606
+  self-grade picks                 0.384
+  playground tuner                 0.494
+  oracle (best setting per set)    0.811
+  transformer - default (k30, size 1.5)  +0.250 [+0.241, +0.260]  wins on 2051, loses on 286
+  transformer - best fixed setting       +0.138 [+0.131, +0.145]  wins on 1930, loses on 472
+  transformer - deep net                 +0.010 [+0.007, +0.014]  wins on 604, loses on 484
+  transformer - self-grade picks         +0.360 [+0.349, +0.371]  wins on 2308, loses on 194
+  transformer - playground tuner         +0.250 [+0.240, +0.260]  wins on 2135, loses on 457
+
+== TEST: 24 ordinary-clustering benchmarks (24 sets) mean ARI
+  transformer                      0.778
+  deep net                         0.747
+  default (k30, size 1.5)          0.405
+  best fixed setting               0.662
+  self-grade picks                 0.247
+  playground tuner                 0.405
+  oracle (best setting per set)    0.897
+  transformer - default (k30, size 1.5)  +0.373 [+0.214, +0.526]  wins on 18, loses on 3
+  transformer - best fixed setting       +0.116 [-0.001, +0.243]  wins on 15, loses on 6
+  transformer - deep net                 +0.031 [+0.005, +0.060]  wins on 8, loses on 2
+  transformer - self-grade picks         +0.530 [+0.414, +0.643]  wins on 23, loses on 1
+  transformer - playground tuner         +0.373 [+0.219, +0.518]  wins on 20, loses on 3
+
+SUMMARY transformer 0.778 | deep net 0.747 | default 0.405 | best fixed 0.662 | oracle 0.897 | verdict NO WIN
+SETTINGS DONE

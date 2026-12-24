@@ -1,0 +1,460 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,tikz,microtype,caption,hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\R}{\mathbb{R}}
+
+\title{Learning When to Combine and What Size to Use:\\ Transformers around Bean-Shaped Density Peaks for 2-D Clustering}
+\author{Asher Zaczepinski\thanks{Independent research. Implementation and experiments were carried out with the
+help of Claude (Anthropic), an AI assistant. Code, data generator, weights and an interactive demo (Cluster Lab):
+\url{https://cluster-lab-nu.vercel.app}.}}
+\date{December 24, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Density-based clustering has two well-known failure modes: one setting of the neighbourhood size merges groups that
+touch, and a smaller setting splits long or curved groups into pieces. We propose to stop searching for the one
+right setting. Instead, we deliberately cut the data into many small, clean pieces with a shape-aware density-peak
+method (\emph{bean-shape peaks}, in which every point carries an oval bent along its neighbours), describe each
+piece and each pair of nearby pieces by the shape of their soft ``blobs'', and train a small transformer to decide
+which pieces belong together. The transformer is trained only on 10{,}000 randomly generated 2-D datasets and is
+then applied, with no labels and no per-dataset tuning, to 56 classic 2-D clustering benchmarks it never saw.
+It reaches a mean adjusted Rand index (ARI) of $0.645$, against $0.413$ for the best hand-designed way of choosing
+the bean setting ($+0.23$, 95\% bootstrap interval $[+0.16,+0.31]$), $0.545$ for a deep network of the same depth
+without attention ($+0.10$, $[+0.04,+0.17]$), and $0.524$ for HDBSCAN as usually run ($+0.12$, $[+0.05,+0.19]$).
+Against HDBSCAN with its noise points assigned to the nearest cluster ($0.595$) the difference is $+0.05$
+($[-0.02,+0.12]$): ahead on average but statistically a tie. A perfect combiner on the same pieces would score
+$0.927$, so most of the remaining error is in the combine decisions, not in the pieces. The whole training run cost
+about five US cents of rented GPU time.
+A second part studies the method's one real weakness, the size of the beans. On 24 benchmarks that are ordinary
+clustering (groups of points rather than rings or lines), bean peaks at its default size scores $0.405$. Measuring
+the size from the spacing inside the tightest clumps instead of each point's own neighbourhood, with one size chosen
+on synthetic data, raises this to $0.681$. A second small transformer that reads the points and predicts the score of
+each of 420 settings raises it to $0.778$, above Ward ($0.640$), GMM ($0.637$) and HDBSCAN ($0.548$; $0.676$ with
+noise assigned) on the same sets. It narrowly misses our pre-registered bar against the single best fixed setting
+($+0.12$, $[-0.00,+0.24]$).
+\end{abstract}
+
+\section{Introduction}
+Most clustering methods ask the user for one number that sets the scale of a group: $K$ for $k$-means, a radius
+for DBSCAN \cite{ester1996dbscan}, a minimum cluster size for HDBSCAN \cite{campello2013hdbscan}, a kernel size for
+mean shift or density peaks \cite{rodriguez2014peaks}. On real data no single value fits everywhere. Two rings
+need a scale large enough to go all the way round each ring but small enough not to jump the gap between them;
+a dataset with fifteen small blobs and one big one needs different scales in different places.
+
+This paper starts from an observation made while experimenting in an interactive playground. A shape-aware
+density-peak method with a \emph{small} scale almost never mixes two true groups. It cuts every group into several
+pieces, but each piece is clean. On our benchmarks, if the pieces made at the smallest scale we use were combined
+perfectly, the mean ARI would be $0.927$, while the same method at its default scale scores $0.334$ (Section~5).
+The hard part of clustering then becomes a different and narrower question: \emph{given a set of clean pieces, which
+ones belong together?}
+
+That question is a good fit for learning. Whether two pieces should join depends on local evidence (is there a
+density valley between them, do their shapes point at each other, do their soft outlines overlap) and on context
+(how far apart are \emph{other} pieces that clearly belong together, how big are the gaps elsewhere in the picture).
+We give a transformer \cite{vaswani2017attention} one token per piece, let it attend over all pieces with the
+pair evidence as an attention bias, and train it on randomly generated datasets where the answer is known.
+
+\paragraph{Contributions.}
+(1)~\emph{Bean-shape peaks}, a density-peak method whose kernel is an oval bent along a quadratic fitted to each
+point's neighbours, and a matching \emph{blob} field that draws each group as a soft region fading out along the
+direction its points run. (2)~A \emph{learned combine} step: a transformer over over-segmented pieces that predicts
+which pairs to merge, trained once on synthetic data and used on new data with no labels or tuning.
+(3)~An evaluation on 56 classic 2-D benchmarks against 22 alternatives, including HDBSCAN with its setting chosen
+by the same protocol, with paired bootstrap intervals and an honest account of where the method ties or fails.
+(4)~A study of the size setting on ordinary clustering data (Section~\ref{sec:size}): where bean peaks alone beats
+standard methods, a \emph{clump-spacing} size rule, a learned settings finder, and a first look at an
+\emph{oval-continuity} rule for joining points.
+
+\section{Related work}
+\paragraph{Density and scale.} DBSCAN \cite{ester1996dbscan} links points within a fixed radius; HDBSCAN
+\cite{campello2013hdbscan,mcinnes2017hdbscan} builds the whole hierarchy over radii and keeps the clusters that are
+most stable across it. Density peaks \cite{rodriguez2014peaks} takes points that are denser than everything near
+them as centres and assigns every other point to its nearest denser neighbour; our method keeps this climbing rule
+and changes the shape of the neighbourhood. Adapting a kernel's size to local density goes back to variable-kernel
+density estimation \cite{breiman1977variable}.
+
+\paragraph{Over-segment, then merge.} Chameleon \cite{karypis1999chameleon} first partitions a $k$-nearest-neighbour
+graph into many small pieces and then merges them using hand-designed measures of interconnectivity and closeness.
+In image segmentation, merges between superpixels have been \emph{learned} from labelled examples
+\cite{nunez2013gala}. We follow the same two-stage plan, with shape-aware density pieces in place of graph
+partitions or superpixels, and with a merge model that is trained only on synthetic data and is applied across
+datasets.
+
+\paragraph{Learned and amortized clustering.} Set-transformer \cite{lee2019set} and amortized clustering models
+\cite{pakman2020ncp} learn to cluster points directly, trained on synthetic mixtures. Our transformer instead
+operates on pieces produced by a classical method, so the network never has to discover low-level density
+structure; it only decides merges, which keeps it small (about $120$k parameters) and lets it run in a web browser.
+
+\section{Method}
+\subsection{Bean-shape peaks}
+Let $x_1,\dots,x_n\in\R^2$. For each point $j$, take its $k$ nearest neighbours ($k=30$) and let $d_j$ be the
+distance to the $k$-th. The neighbours' scatter gives a main direction $e_x$ and the perpendicular $e_y$; in that
+frame each neighbour has coordinates $(u,w)$. We fit a bend $w\approx a u^2$ by least squares,
+$a=\beta\sum u^2w/\sum u^4$ with $\beta=1$, and measure the spread along and across the bent line,
+$s_u=\mathrm{rms}(u)$ and $s_w=\mathrm{rms}(w-au^2)+0.15\,s_u$. The point's \emph{bean} is the set of $x$ with
+\begin{equation}
+b_j(x)=\frac{1}{c\,d_j}\sqrt{\Big(\frac{u}{\alpha_j}\Big)^2+\Big(\frac{w-a u^2}{1/\alpha_j}\Big)^2}\le 1,
+\qquad \alpha_j=\sqrt{s_u/s_w},
+\end{equation}
+an area-preserving oval bent along the fitted curve, scaled by a size multiplier $c$. On a ring the beans curve with
+the ring. The density of point $i$ is the number of beans covering it, $\rho_i=\#\{j: b_j(x_i)\le 1\}$. Each point
+then points to its nearest denser point measured in its own bean distance $b_i$; a point with no denser point inside
+its bean is a \emph{peak}, and every point climbs to a peak. One group per peak.
+
+With the playground default $c=1.5$ this is a reasonable clusterer on blob-like data but poor on rings, lines and
+many-cluster sets (mean ARI $0.334$ on our benchmarks). With a small $c$ it over-segments: at $c=0.3$ the two-ring
+example of Figure~\ref{fig:pipeline} becomes 44 pieces, none of which mixes the rings.
+
+\subsection{Blobs}
+To show a group as a region rather than a set of dots, every point $j$ spreads a soft presence shaped like its bean
+but longer along it:
+\begin{equation}
+\phi_g(x)=\sum_{j\in g}\exp\!\Big[-\Big(\frac{u}{2.6\,\alpha_j r_j}\Big)^2-2.2\Big(\frac{w-au^2}{r_j/\alpha_j}\Big)^2\Big],
+\end{equation}
+where $r_j$ is $1.5$ times the distance from $j$ to its 7th neighbour. The field is normalised by its median at the
+group's own points, drawn solid where it exceeds one half, and faded below. Because the kernel is long along the bean
+and short across it, a group's blob fades out mostly through its ends, like a prediction of where the group would
+continue. The same field is used as an input to the combine model.
+
+\subsection{Pieces and their features}
+We run bean-shape peaks at a small size $c\in\{0.3,0.45,0.6,0.8,1.0\}$ (the size is chosen on synthetic validation
+data; the transformer chose $0.3$). If there are more than 128 pieces, the smallest is absorbed into its nearest
+neighbour until 128 remain. Lengths are measured in units of $s$, the median distance from a point to its 7th
+neighbour. Each piece becomes a token with 18 features and each \emph{candidate} pair (each piece with its 10 nearest
+pieces, by closest-point distance) gets 15 features (Table~\ref{tab:feat}). All inputs come from the beans and the
+blob field.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{p{0.45\linewidth}p{0.47\linewidth}}\toprule
+\textbf{Piece token (18)} & \textbf{Pair of nearby pieces (15)}\\\midrule
+log size; share of points; centroid; log major/minor spread; orientation and elongation; mean bean direction
+(doubled angle); mean bend; mean bean stretch; mean and max density (relative to the densest point); mean local
+spacing; global: $\log n$, number of pieces, size $c$ &
+closest-point gap and centroid gap (log, in units of $s$); gap relative to local spacing; \textbf{density valley}:
+fewest beans covering three points on the segment joining the closest points, relative to the density at its ends;
+\textbf{blob overlap} both ways (min, max); \textbf{tip alignment}: how well each closest point's bean direction
+points at the other piece (min, max); agreement of the two bean directions; size difference; spacing ratio;
+neighbour ranks; edge density\\\bottomrule
+\end{tabular}
+\caption{Inputs to the combine model. Everything is computed from the bean shapes and the blob field.}
+\label{tab:feat}
+\end{table}
+
+\subsection{The combine model}
+\begin{figure}[t]\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, box/.style={draw,rounded corners=2pt,align=center,font=\small,minimum height=8mm,fill=teal!6}, >={Stealth[length=2mm]}]
+\node[box] (pts) {points};
+\node[box,right=of pts] (bean) {bean peaks\\ small size};
+\node[box,right=of bean] (feat) {piece tokens\\ + pair blob features};
+\node[box,right=of feat,fill=teal!18] (tf) {transformer\\ (pair bias in attention)};
+\node[box,right=of tf] (head) {pair head\\ $p(\text{same group})$};
+\node[box,below=of head] (merge) {average-linkage\\ combine, $p>\tau$};
+\node[box,left=of merge] (out) {groups};
+\draw[->] (pts)--(bean); \draw[->] (bean)--(feat); \draw[->] (feat)--(tf); \draw[->] (tf)--(head); \draw[->] (head)--(merge); \draw[->] (merge)--(out);
+\end{tikzpicture}
+\caption{The pipeline. Only the transformer and the pair head are learned; everything else is fixed.}
+\label{fig:arch}
+\end{figure}
+
+Token features are standardised and embedded to $d=64$. Three pre-norm transformer layers with 4 heads follow. Each
+head adds a bias to its attention logits: for a candidate pair $(t,u)$ the bias is a learned linear function of the
+pair's features, $B_h(t,u)=(W_b f_{tu}+b_b)_h$ (symmetric), and for every other pair it is a learned constant
+$\psi_h$. Pieces therefore attend to one another through the blob evidence that connects them. After a final layer
+norm, a symmetric head
+\[
+p_{tu}=\sigma\big(g([\,h_t+h_u,\; h_t\odot h_u,\; |h_t-h_u|,\; f_{tu}\,])\big),
+\]
+with $g$ a three-layer MLP of width 64, gives the probability that pieces $t$ and $u$ share a true group. The model
+has about $120$k parameters.
+
+\paragraph{Combining.} Pairs are merged greedily by average linkage: repeatedly join the two current groups whose
+candidate pairs have the highest mean probability, while that mean exceeds a threshold $\tau$. (Plain union of all
+pairs above $\tau$ was also tried; average linkage won on validation data.)
+
+\paragraph{Ablation: no attention.} The ``deep net'' baseline has the same embedding, depth and head but no attention:
+each piece passes through the stacked feed-forward blocks on its own, so the only context the head sees is the
+pair's own features.
+
+\section{Training data and protocol}
+\paragraph{Synthetic data.} Each training set is a random mixture of 2 to 11 shapes (and, in 20\% of sets, 10 to 39
+small blobs): round or stretched Gaussian blobs, rings and arcs, sine-bent curves, straight bars, filled patches and
+spirals, with random thickness, size and position, 150 to 400 points, and in 30\% of sets up to 5\% uniform
+background noise (each noise point is its own group). Another 20\% of sets come from the playground's own generators
+(blobs, moons, rings, uneven sizes, stretched and touching groups). Each set is cut at all five sizes. Each piece's
+label is the majority true label of its points; a candidate pair's target is 1 if the two labels agree. 10{,}000 sets
+gave 50{,}160 piece records. Generation runs the exact JavaScript used by the interactive playground (in Node), so
+training and deployment share one implementation.
+
+\paragraph{Training.} Binary cross-entropy over candidate pairs, AdamW (learning rate $10^{-3}$, one-cycle schedule,
+weight decay $10^{-4}$), batches of 32 sets, 12 epochs, gradient clipping at 1. Two seeds per model. Training took
+14 minutes on one RTX 4060 Ti (about \$0.05 of rented time including data generation).
+
+\paragraph{Selection and test.} Sets with seed $\equiv 0 \pmod{10}$ are held out. On 400 of them we choose, per
+trained model, the piece size, the combine rule and $\tau\in\{0.3,\dots,0.7\}$ by mean ARI. The test is the 56
+two-dimensional benchmarks of the batteries \texttt{fcps}, \texttt{graves}, \texttt{sipu}, \texttt{wut} and
+\texttt{other} in the clustering-benchmarks collection \cite{gagolewski2022framework,ultsch2020fcps,franti2018kmeans},
+each subsampled to at most 260 points. The test sets were used once, after all choices were fixed. We report ARI
+\cite{hubert1985ari}, averaged over sets, with 95\% paired bootstrap intervals (4{,}000 resamples of sets). The rule
+for calling a win was written down before the run: the learned combine must beat the best bean-based baseline with an
+interval above zero.
+
+\paragraph{Baselines.} Bean-based: bean peaks at the default size; bean peaks tuned per dataset by a label-free
+self-grade (coordinate ascent on $k$, $c$, bend); the ``Asher method'' (grow the size, keep the size before the
+groups collapse into a blob, then merge pieces when the self-grade improves); and ``first settle'' (grow the size and
+stop where the group count first evens out or dips). Classical: the playground's browser versions of $k$-means, GMM,
+Ward, single and average linkage and spectral clustering (with $K$ chosen by silhouette, BIC or eigengap, and
+separately \emph{given the true $K$}), DBSCAN, an adaptive-radius DBSCAN, Louvain, mean shift, overlap peaks with
+ovals, and pull-shape peaks with a plateau rule for its settings. HDBSCAN: scikit-learn 1.10, with
+\texttt{min\_cluster\_size} $\in\{5,8,10,15,20,30,45\}$ and selection method $\in\{$eom, leaf$\}$ chosen on the same
+400 synthetic sets (it chose 8, eom); reported both as is (noise counted as one group) and with each noise point given
+to the nearest cluster.
+
+\section{Results}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_pipeline.pdf}
+\caption{Two rings. (b) Bean peaks at the default size splits both rings. (c) At a small size every piece is clean.
+(d) The learned combine joins the 44 pieces into exactly the two rings. Shading is the blob field.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\begin{tabular}{lrl}\toprule
+Method (56 benchmarks) & mean ARI & learned combine minus method \\\midrule
+\textbf{Learned combine (transformer, 2 seeds)} & \textbf{0.645} & \\
+Spectral, \emph{given true $K$} & 0.607 & $+0.037\;[-0.034,+0.108]$ \\
+HDBSCAN, noise to nearest cluster & 0.595 & $+0.050\;[-0.019,+0.124]$ \\
+GMM, \emph{given true $K$} & 0.557 & $+0.088\;[+0.018,+0.166]$ \\
+Deep net, no attention (2 seeds) & 0.545 & $+0.100\;[+0.040,+0.166]$ \\
+Ward, \emph{given true $K$} & 0.534 & \\
+HDBSCAN, as is & 0.524 & $+0.121\;[+0.050,+0.194]$ \\
+Adaptive DBSCAN & 0.518 & $+0.127\;[+0.018,+0.232]$ \\
+GMM, BIC chooses $K$ & 0.506 & $+0.138\;[+0.068,+0.211]$ \\
+Ward / $k$-means, silhouette chooses $K$ & 0.490 / 0.478 & \\
+Bean peaks, first settle (best bean baseline) & 0.413 & $+0.232\;[+0.155,+0.313]$ \\
+Bean peaks, self-tuned / Asher method & 0.389 / 0.349 & \\
+Bean peaks, default size & 0.334 & $+0.311\;[+0.221,+0.400]$ \\\midrule
+\emph{Perfect combine of the size-0.3 pieces (ceiling)} & \emph{0.927} & \\\bottomrule
+\end{tabular}
+\caption{Main results. Intervals are 95\% paired bootstrap over the 56 sets. Methods marked \emph{given true $K$} are
+told the correct number of groups, which the learned combine is not.}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[p]\centering
+\includegraphics[width=0.82\linewidth]{fig_bench.pdf}
+\caption{Six benchmarks. Columns: truth, bean peaks at the default size, HDBSCAN (noise to nearest cluster), and the
+learned combine (released seed-0 model), with ARI. Blobs are drawn for groups with at least 3\% of the points.}
+\label{fig:bench}
+\end{figure}
+
+\paragraph{Main comparison.} Table~\ref{tab:main} and Figure~\ref{fig:bars} summarise the test. The learned combine
+meets the pre-registered rule: it beats the best bean-based baseline by $0.23$ and is better on 45 of 56 sets. It is
+the highest-scoring method overall. Against methods that must find the number of groups themselves, its lead is
+significant over every classical method in the playground and over HDBSCAN as it is normally run. Against HDBSCAN with
+noise assigned to the nearest cluster, and against spectral clustering that is given the true $K$, the intervals
+include zero; even with HDBSCAN's best single setting picked on the test sets (0.602), the difference is $+0.043$
+$[-0.025,+0.113]$. We therefore claim a clear improvement over the bean family and over standard HDBSCAN, and parity
+with a noise-filled HDBSCAN.
+
+\paragraph{Does attention help?} Yes. The no-attention network trained on the same pieces and features scores $0.545$;
+attention adds $0.10$ $[+0.04,+0.17]$. The no-attention model also preferred coarser pieces on validation ($c=0.45$,
+ceiling $0.831$) and was less accurate per pair (0.880 vs 0.907 on held-out synthetic pairs). Context seems to let the
+model accept the finer, cleaner cut.
+
+\paragraph{Where it helps most.} Sets with many small clusters (\texttt{sipu/a1}--\texttt{a3}, \texttt{d31},
+\texttt{r15}, \texttt{s1}--\texttt{s4}) went from near zero with bean peaks to $0.43$--$0.98$; rings, lines and
+target-like sets reached $0.93$--$1.00$ (Figure~\ref{fig:bench}).
+
+\paragraph{Where it fails.} It loses to the best bean baseline on 11 sets (Figure~\ref{fig:fail}). On
+\texttt{sipu/spiral} it merges all three arms (ARI 0); on \texttt{wut/stripes} and \texttt{wut/mk1} it joins groups
+across sparse gaps; on zigzags it can cut a long curve where it bends sharply. These are thin structures whose arms
+are closer to each other than to their own far points, the case where local blob evidence is weakest.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.78\linewidth]{fig_bars.pdf}
+\caption{Mean ARI with 95\% bootstrap intervals. Teal: ours; orange: methods given the true number of groups; grey:
+the rest. The dotted line is the score of a perfect combine of the pieces.}
+\label{fig:bars}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig_fail.pdf}
+\caption{Failure cases (released seed-0 model). Top: truth. Bottom: the learned combine.}
+\label{fig:fail}
+\end{figure}
+
+\section{Part II: choosing the size}\label{sec:size}
+Part~I side-stepped the size $c$ by cutting small and learning the merges. Here we ask how far bean peaks gets on its
+own once the size is chosen better. We use the 24 benchmarks of the same collection that are ordinary clustering,
+groups of points rather than rings, lines or spirals: \texttt{fcps/engytime}, \texttt{twodiamonds}, \texttt{wingnut};
+\texttt{graves/dense}; \texttt{other/hdbscan}; \texttt{sipu/a1}--\texttt{a3}, \texttt{aggregation}, \texttt{d31},
+\texttt{flame}, \texttt{r15}, \texttt{s1}--\texttt{s4}, \texttt{unbalance}; \texttt{wut/mk1}, \texttt{trajectories},
+\texttt{x1}--\texttt{x3}, \texttt{z2}, \texttt{z3}. On these 24 sets the reference methods score: Ward (silhouette
+$K$) $0.640$, GMM (BIC) $0.637$, $k$-means (silhouette) $0.634$, HDBSCAN $0.548$ as is and $0.676$ with noise
+assigned, and the Part~I learned combine $0.778$.
+
+\subsection{Why the size is hard}
+Every bean's reach is $c\,d_j$, where $d_j$ is the distance to point $j$'s $k$-th neighbour. Too small a $c$ leaves
+many points with no denser point inside their bean, so a group splits into many peaks; too large a $c$ lets beans
+reach across the gap to the next group, whose points then climb to the same peak. Scaling by $d_j$ adapts the bean to
+local \emph{density} but carries no information about the \emph{gaps} between groups, which is what decides merging.
+A second, hidden problem comes from $k$ itself. On \texttt{sipu/r15} (260 points in 15 groups of about 17), the 30th
+neighbour of every point already lies in another group, so every bean is gap-sized from the start: the default
+($k=30$, $c=1.5$) returns one group (ARI $0$), while $k=5$, $c=1.5$ scores $0.98$. The same happens on every
+many-group set, which is why the default averages only $0.405$ on the 24 sets. Choosing the setting by the label-free
+self-grade does not fix it ($0.247$): look-good scores prefer a few merged groups.
+
+\subsection{Where bean peaks alone already wins}
+At the default setting, bean peaks beats or ties all ten automatic methods we compare (the eight playground methods
+plus both HDBSCAN variants) on four of the 56 benchmarks, all of them groups that are stretched and lie side by side:
+\texttt{wut/stripes} ($0.54$ vs.\ $0.34$ for the best other method), \texttt{fcps/lsun} ($0.83$ vs.\ $0.76$),
+\texttt{sipu/flame} ($0.95$ vs.\ $0.92$) and \texttt{wut/trajectories} ($1.00$, tie). Each bean stretches along its
+own strip, so neighbouring strips stay apart where round neighbourhoods bleed across. This niche is real but small.
+
+\subsection{A clump-spacing size rule}
+Instead of giving every bean its own scale $d_j$, give all beans one scale $S$ measured where the points are packed
+tightest: the median distance to the 7th neighbour among the densest 25\% of points (densest = smallest such
+distance). The bean shape still comes from $k=30$ neighbours; only its reach becomes $c\,S$. Choosing one $c$ on 150
+synthetic clustering sets and then applying it unchanged to the 24 benchmarks gives:
+\begin{center}\small
+\begin{tabular}{lrrl}\toprule
+Size rule & $c$ (chosen on synthetic) & mean ARI & vs.\ default \\\midrule
+own $k$-th neighbour, $c=1.5$ (default) & -- & 0.405 & \\
+own $k$-th neighbour & 1.21 & 0.481 & \\
+\textbf{clump spacing} & 3.42 & \textbf{0.681} & $+0.276\;[+0.149,+0.401]$ \\\bottomrule
+\end{tabular}\end{center}
+The clump rule is $+0.200$ $[+0.096,+0.307]$ over the own-neighbour rule at its best synthetic size, and level with
+Ward ($+0.041$, $[-0.045,+0.134]$) and noise-filled HDBSCAN ($+0.005$, $[-0.084,+0.109]$); it beats HDBSCAN as is
+($+0.133$, $[+0.031,+0.238]$). Figure~\ref{fig:size} shows why: with the own-neighbour rule no single size suits many
+datasets (the curve is flat and low), while the clump rule has a clear common optimum. The likely reason is that the
+densest clumps measure the spacing \emph{inside} groups, so a multiple of it is a natural yardstick for a gap, and it
+does not inherit the $k$ trap above. One caveat: a single global scale cannot fit groups of very different
+densities in the same picture.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\linewidth,height=5.2cm,xmode=log,log basis x=10,xmin=0.2,xmax=8,ymin=0,ymax=0.8,
+  xlabel={size $c$ (log scale)},ylabel={mean ARI, 24 sets},xtick={0.2,0.5,1,2,4,8},xticklabels={0.2,0.5,1,2,4,8},
+  legend pos=north west,legend style={font=\small,draw=none,fill=none},tick label style={font=\small},label style={font=\small}]
+\addplot[thick,gray,dashed] coordinates {(0.200,0.314)(0.220,0.339)(0.242,0.361)(0.266,0.393)(0.292,0.409)(0.321,0.432)(0.353,0.452)(0.388,0.462)(0.426,0.487)(0.469,0.489)(0.515,0.490)(0.566,0.481)(0.622,0.484)(0.684,0.490)(0.752,0.528)(0.826,0.498)(0.908,0.490)(0.999,0.496)(1.098,0.505)(1.206,0.481)(1.326,0.460)(1.458,0.423)(1.602,0.414)(1.761,0.299)(1.936,0.243)(2.128,0.165)(2.339,0.099)(2.571,0.074)(2.826,0.053)(3.107,0.054)(3.415,0.021)(3.754,0.038)(4.126,0.021)(4.535,0.000)(4.985,0.000)(5.480,0.000)(6.024,0.000)(6.621,0.000)(7.278,0.000)(8.000,0.000)};
+\addlegendentry{own $k$-th neighbour}
+\addplot[very thick,teal] coordinates {(0.200,0.018)(0.220,0.022)(0.242,0.025)(0.266,0.031)(0.292,0.037)(0.321,0.045)(0.353,0.053)(0.388,0.063)(0.426,0.076)(0.469,0.094)(0.515,0.110)(0.566,0.134)(0.622,0.166)(0.684,0.192)(0.752,0.227)(0.826,0.262)(0.908,0.301)(0.999,0.343)(1.098,0.376)(1.206,0.422)(1.326,0.471)(1.458,0.507)(1.602,0.535)(1.761,0.580)(1.936,0.604)(2.128,0.634)(2.339,0.656)(2.571,0.661)(2.826,0.695)(3.107,0.681)(3.415,0.681)(3.754,0.650)(4.126,0.614)(4.535,0.535)(4.985,0.482)(5.480,0.444)(6.024,0.306)(6.621,0.279)(7.278,0.248)(8.000,0.187)};
+\addlegendentry{clump spacing}
+\end{axis}\end{tikzpicture}
+\caption{Mean ARI on the 24 ordinary-clustering benchmarks at every size, for the two size rules ($k=30$). These
+curves are drawn on the test sets for illustration; the sizes in the text were chosen on synthetic data.}
+\label{fig:size}
+\end{figure}
+
+\subsection{A learned settings finder}
+The best size still differs from set to set, so we train a second transformer to choose the setting. Its input is
+the points themselves: each point is a token with 12 numbers (position relative to the centre in units of the
+cloud's spread; log distances to its 1st, 2nd, 4th, 8th, 15th, 30th and 50th neighbours relative to the median 8th-neighbour
+distance; log elongation of its 8- and 30-neighbourhoods; $\log n$). Three pre-norm attention layers ($d=64$, 4
+heads), mean and max pooling, and a two-layer head output a predicted ARI for each of 420 settings: $k\in\{5,8,15,30,50\}$,
+round or bean-shaped beans, $c\in\{0.5,0.7,1,1.5,2,3,4.5\}$, peak reach $\in\{0.6,1,1.6\}$, minimum group size
+$\in\{1,6\}$. Training data: 30{,}000 synthetic clustering sets (2 to 40 groups: round or stretched Gaussian clouds
+and filled patches, uneven sizes and densities, sometimes touching, sometimes 5\% noise; no rings or lines), each
+grouped with all 420 settings and scored against the truth. Loss: mean squared error on the 420 scores plus a small
+listwise term that rewards ranking the best settings first. Random rotations and reflections are applied in training
+and averaged over at test time. Two seeds of the transformer and of a no-attention deep net (pointwise blocks, then
+pooling) were trained; the better of each was chosen on 3{,}000 held-out synthetic sets. Data generation and training
+took about 35 minutes on one RTX 4060 Ti (about \$0.10). The rule, written before the run: the finder wins if it
+beats both the default setting and the best single fixed setting (best average on the training sets) with paired
+bootstrap intervals above zero.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{lrl}\toprule
+Bean peaks, setting chosen by (24 sets) & mean ARI & finder minus it \\\midrule
+\textbf{Transformer settings finder} & \textbf{0.778} & \\
+Deep net, no attention & 0.747 & $+0.031\;[+0.005,+0.060]$ \\
+Clump-spacing rule, one size (above) & 0.681 & $+0.096\;[-0.018,+0.220]$ \\
+Best single fixed setting ($k=5$, round, $c=3$, min.\ size 6) & 0.662 & $+0.116\;[-0.001,+0.243]$ \\
+Default ($k=30$, $c=1.5$) & 0.405 & $+0.373\;[+0.214,+0.526]$ \\
+Playground self-tuner & 0.405 & $+0.373\;[+0.219,+0.518]$ \\
+Self-grade picks among the 420 & 0.247 & $+0.530\;[+0.414,+0.643]$ \\\midrule
+\emph{Best of the 420 for each set (ceiling)} & \emph{0.897} & \\\bottomrule
+\end{tabular}
+\caption{Choosing bean-peaks settings on the 24 ordinary-clustering benchmarks. For reference on the same sets:
+Ward $0.640$, GMM $0.637$, $k$-means $0.634$, HDBSCAN $0.548$ ($0.676$ noise filled), Part~I learned combine $0.778$.}
+\label{tab:finder}
+\end{table}
+
+Table~\ref{tab:finder} gives the result. The finder lifts bean peaks from $0.405$ to $0.778$ and beats the default on
+18 of 24 sets; it is also ahead of Ward ($+0.138$, $[+0.034,+0.242]$) and of noise-filled HDBSCAN ($+0.102$,
+$[-0.027,+0.232]$, a tie by our standard). Against the single best fixed setting it is ahead on 15 sets and behind on 6,
+but the interval just touches zero, so by the pre-registered rule this is \emph{not} a clear win. On 3{,}000 held-out
+synthetic sets the same comparison is decisive ($0.744$ vs.\ $0.606$, $+0.138$ $[+0.131,+0.145]$), so the gap on the
+benchmarks is limited mainly by having only 24 test sets. Attention helps a little ($+0.03$). Notably, the best fixed
+setting uses \emph{round} beans: on blob-like data most of the gain comes from the density-peak climbing with a good
+scale, while the bean shape matters on the stretched side-by-side groups above.
+
+\subsection{Oval continuity}
+Finally we tried a joining rule that looks at whole regions instead of single beans. For a pair of points, draw an
+oval between them whose centre line is a parabola $w=b(1-t^2)$ fitted to the points it covers (so the oval can bend),
+with width $\max(0.4\cdot\text{half-length},\,\text{local spacing})$. Cut it into slices about one local spacing long.
+The pair is \emph{continuous} if every slice holds at least $\max(1,\,0.3\times)$ the count that the denser end's
+density predicts for the slice's area, and if the filled band does not pinch (the band's width in the middle third
+stays above half its width at the ends). Continuous pairs are joined and the joined-up areas are the groups. Because
+the ovals chain, a group may bend and change direction. Tested on every pair of points (with points much thinner than
+their neighbourhood joined last), this \emph{ovals-only} rule is exact on \texttt{graves/zigzag} (ARI $1.00$, against
+$0.16$ for default bean peaks) but averages only $0.284$ on the 24 sets, where chains through sparse points merge
+neighbouring groups. Applied between bean-peaks pieces instead (pieces at $c=0.4$; two touching pieces join when the
+ovals from each piece's peak to the nearest point of the other are both continuous) it averages $0.598$, $+0.193$
+$[-0.033,+0.404]$ over default bean peaks. The idea is promising for bent, continuous groups, but it is hand-tuned and
+not yet competitive on blob data.
+
+\section{Limitations}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Scope.} Only 2-D data, at most a few hundred points (the pipeline is $O(n^2)$), and one benchmark
+collection, subsampled to 260 points per set. Higher dimensions are untested.
+\item \textbf{Possible design leakage.} The synthetic generator was written by people who had seen pictures of the
+benchmark sets. No benchmark data was used for training or for any choice, but the shape families overlap.
+\item \textbf{Baselines.} The classical baselines are simple browser implementations with fixed or rule-based
+settings; carefully tuned versions would likely score higher. HDBSCAN is the strongest reference and is tied, not
+beaten.
+\item \textbf{Variance.} Two seeds per model (benchmark means $0.626$ and $0.663$ for the transformer); the released
+demo uses the first.
+\item \textbf{Part~II test set.} The 24 ``ordinary clustering'' sets were picked by looking at pictures of the
+benchmarks, and 24 sets give wide intervals. The settings finder was trained once (two seeds); its synthetic data
+contain no rings or lines, so it is meant for blob-like data only. The oval rule's settings were chosen by hand while
+looking at results on these sets, so its numbers are optimistic.
+\item \textbf{Headroom.} The gap to the perfect-combine ceiling ($0.645$ vs $0.927$) is large; the pieces are good and
+the merge decisions are the bottleneck.
+\end{itemize}
+
+\section{Conclusion}
+Splitting first and learning to combine second turns the hardest part of density clustering (choosing one scale for
+the whole picture) into a series of local yes/no decisions that a small transformer can learn from synthetic data.
+With bean-shaped pieces and blob features, the learned combine is the best method we tested on 56 classic 2-D
+benchmarks, clearly ahead of the hand-designed bean variants, standard HDBSCAN and every playground baseline, and
+level with HDBSCAN when HDBSCAN's noise points are filled in. Natural next steps are more varied synthetic data
+(spirals, close parallel stripes), letting the model choose the piece size per dataset, scaling the features to
+higher dimensions, and closing the gap to the ceiling.
+For the size itself, a clump-spacing yardstick turns bean peaks into a competitive clusterer with one fixed setting,
+and a transformer that reads the points can choose the setting well enough to match the learned combine ($0.778$ on
+the 24 ordinary-clustering sets); learning settings for the combine pipeline as well is the obvious next step.
+
+\begin{thebibliography}{99}\small
+\bibitem{breiman1977variable} L.~Breiman, W.~Meisel, E.~Purcell. Variable kernel estimates of multivariate densities. \emph{Technometrics} 19(2), 1977.
+\bibitem{campello2013hdbscan} R.~J.~G.~B.~Campello, D.~Moulavi, J.~Sander. Density-based clustering based on hierarchical density estimates. \emph{PAKDD}, 2013.
+\bibitem{ester1996dbscan} M.~Ester, H.-P.~Kriegel, J.~Sander, X.~Xu. A density-based algorithm for discovering clusters in large spatial databases with noise. \emph{KDD}, 1996.
+\bibitem{franti2018kmeans} P.~Fr\"anti, S.~Sieranoja. K-means properties on six clustering benchmark datasets. \emph{Applied Intelligence} 48, 2018.
+\bibitem{gagolewski2022framework} M.~Gagolewski. A framework for benchmarking clustering algorithms. \emph{SoftwareX} 20, 2022.
+\bibitem{hubert1985ari} L.~Hubert, P.~Arabie. Comparing partitions. \emph{Journal of Classification} 2, 1985.
+\bibitem{karypis1999chameleon} G.~Karypis, E.-H.~Han, V.~Kumar. Chameleon: hierarchical clustering using dynamic modeling. \emph{IEEE Computer} 32(8), 1999.
+\bibitem{lee2019set} J.~Lee, Y.~Lee, J.~Kim, A.~Kosiorek, S.~Choi, Y.~W.~Teh. Set Transformer: a framework for attention-based permutation-invariant neural networks. \emph{ICML}, 2019.
+\bibitem{mcinnes2017hdbscan} L.~McInnes, J.~Healy, S.~Astels. hdbscan: hierarchical density based clustering. \emph{Journal of Open Source Software} 2(11), 2017.
+\bibitem{nunez2013gala} J.~Nunez-Iglesias, R.~Kennedy, T.~Parag, J.~Shi, D.~B.~Chklovskii. Machine learning of hierarchical clustering to segment 2D and 3D images. \emph{PLoS ONE} 8(8), 2013.
+\bibitem{pakman2020ncp} A.~Pakman, Y.~Wang, C.~Mitelut, J.~Lee, L.~Paninski. Neural clustering processes. \emph{ICML}, 2020.
+\bibitem{rodriguez2014peaks} A.~Rodriguez, A.~Laio. Clustering by fast search and find of density peaks. \emph{Science} 344(6191), 2014.
+\bibitem{ultsch2020fcps} M.~C.~Thrun, A.~Ultsch. Clustering benchmark datasets exploiting the fundamental clustering problems. \emph{Data in Brief} 30, 2020.
+\bibitem{vaswani2017attention} A.~Vaswani et al. Attention is all you need. \emph{NeurIPS}, 2017.
+\end{thebibliography}
+\end{document}

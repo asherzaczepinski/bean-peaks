@@ -1,0 +1,15 @@
+data/
+results/*.tgz
+results/*smoke*
+__pycache__/
+cloud/vast-run.log
+paper/*.pdf
+!paper/fig_*.pdf
+paper/figdata.json
+site/index.html
+site/artifact.html
+site/vercel/
+beansite/index.html
+beansite/vercel/
+settings/data/
+settings/out/smoke/

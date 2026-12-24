@@ -1,0 +1,6 @@
+v20.18.1
+Thu Dec 24 02:02:52 UTC 2026 generating 10000 made-up sets on 48 cores
+Thu Dec 24 02:08:16 UTC 2026 data done: 50160 records, 598M
+Thu Dec 24 02:08:21 UTC 2026 smoke ok
+Thu Dec 24 02:22:40 UTC 2026 MERGE DONE
+SUMMARY {"transformer": 0.6448207014185819, "plain": 0.3337426858863935, "tuned": 0.388682386887726, "asher_combine": 0.3492448611729707, "settle": 0.41264630241977546, "best_bean_baseline": "settle", "transformer_minus_best": [0.23217439899880646, 0.15495020817087554, 0.31346797021363315], "transformer_minus_plain": [0.31107801553218845, 0.22132799885872775, 0.39995206240642156], "deep_net": 0.5451606079192777, "transformer_minus_deep_net": [0.0996600934993042, 0.04007782461334705, 0.16619834156529478], "verdict": "WIN"}

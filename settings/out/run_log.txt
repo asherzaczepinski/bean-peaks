@@ -1,0 +1,4 @@
+v20.18.1
+Thu Dec 24 14:41:44 UTC 2026 generating 30000 made-up sets on 32 cores
+Thu Dec 24 14:56:03 UTC 2026 data done: 30016 sets, 694M
+!! smoke failed

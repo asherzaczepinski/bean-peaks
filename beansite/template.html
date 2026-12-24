@@ -1,0 +1,1020 @@
+<title>Bean Peaks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* A study page for one method: Asher's bean-shape peaks. Walkthrough, settings, examples, honest numbers. */
+:root{
+  --bg:#f5f4ef; --panel:#ffffff; --ink:#1d1f1a; --muted:#64675c; --line:#dedcd2; --soft:#efede5;
+  --accent:#8a5a14; --accent-ink:#fff; --accent-soft:#f3e7d2; --good:#2f7d32; --mid:#b26a00; --bad:#b3261e; --noise:#a8a79f; --heat:#c2410c;
+  --f-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151512; --panel:#1e1f1b; --ink:#ecebe4; --muted:#a3a396; --line:#34352f; --soft:#262722;
+  --accent:#e0a64a; --accent-ink:#1c1405; --accent-soft:#3a2d17; --good:#6ccf70; --mid:#f0a640; --bad:#f07a70; --noise:#6b6b63; --heat:#fb923c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151512; --panel:#1e1f1b; --ink:#ecebe4; --muted:#a3a396; --line:#34352f; --soft:#262722;
+  --accent:#e0a64a; --accent-ink:#1c1405; --accent-soft:#3a2d17; --good:#6ccf70; --mid:#f0a640; --bad:#f07a70; --noise:#6b6b63; --heat:#fb923c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 72px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5.5vw,52px);font-weight:700;letter-spacing:-.015em}
+h2{font-size:26px} h3{font-size:17px}
+p{margin:0;max-width:72ch}
+.muted{color:var(--muted)} .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:500 11px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+header.top{padding:30px 0 10px;display:grid;gap:10px}
+header.top p{color:var(--muted);font-size:16px}
+section.block{padding-top:34px;display:grid;gap:16px}
+.lab{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px}
+@media (max-width:860px){.lab{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.ctl{display:grid;align-self:start;min-width:0}
+@media (min-width:861px){.ctl{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.sect{display:grid;gap:9px;padding:13px 15px;border-top:1px solid var(--line);min-width:0}
+.sect:first-child{border-top:0}
+select{width:100%;font:14px var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.sl{display:grid;gap:3px;min-width:0} .sl input{width:100%;margin:0;accent-color:var(--accent)}
+.sl .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.sl small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.pill{font:500 12px var(--f-mono);background:var(--soft);border-radius:6px;padding:0 6px;color:var(--ink);white-space:nowrap}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer} .chk input{margin-top:3px;accent-color:var(--accent)}
+.btn{font:600 13.5px var(--f-body);border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)} .btn.sm{padding:4px 9px;font-size:12.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--muted)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.step[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.explain{background:var(--accent-soft);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.55}
+.explain b{font-weight:600}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
+@media (max-width:980px){.stage{grid-template-columns:1fr}}
+.plotcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:7px;min-width:0}
+.plotcard canvas{width:100%;aspect-ratio:1;background:var(--soft);border-radius:8px;display:block;cursor:crosshair;touch-action:manipulation}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-mono);text-align:right}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;gap:2px;min-width:0}
+.stat span{font:500 10.5px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.stat b{font:700 23px var(--f-display)}
+.good{color:var(--good)} .mid{color:var(--mid)} .bad{color:var(--bad)}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px;min-width:0;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.mini canvas{width:100%;aspect-ratio:1;background:var(--soft);border-radius:6px;display:block}
+.mini .meta{font:12px var(--f-mono);color:var(--muted)}
+.mini:hover,.ex:hover{border-color:var(--accent)}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ex{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;cursor:pointer;font:inherit;color:inherit;text-align:left;min-width:0}
+.ex .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ex canvas{width:100%;aspect-ratio:1;background:var(--soft);border-radius:6px;display:block}
+.ex .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ex .lbl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font:11px var(--f-mono);color:var(--muted)}
+.ex .lbl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big{font:700 15px var(--f-display)}
+.ex .nm{font-weight:600;font-size:14px} .ex .why{font-size:13px;color:var(--muted);line-height:1.45}
+.tag{font:500 11px var(--f-mono);border-radius:5px;padding:1px 6px;border:1px solid currentColor}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tw{overflow-x:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;position:sticky;top:0;background:var(--bg);z-index:5;padding-top:10px}
+.tab{font:600 14px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Learned Radius · a study of one method</span>
+    <h1>Bean Peaks</h1>
+    <p>Asher's clustering idea, studied on ordinary clustering data: groups of points, some round, some stretched, some big, some tiny, some touching. Every point gets a bean: an oval bent along the line its neighbours make. Where many beans overlap is dense; the densest points become peaks; every other point climbs to a peak. One group per peak. Walk through it step by step, shift every setting, or let a trained transformer pick the settings for you.</p>
+  </header>
+  <nav class="tabs" role="tablist"><button class="tab" role="tab" data-tab="bean" aria-selected="true">Bean peaks</button><button class="tab" role="tab" data-tab="oval" aria-selected="false">Bean + oval</button><button class="tab" role="tab" data-tab="size" aria-selected="false">Size experimenter</button><button class="tab" role="tab" data-tab="blobs" aria-selected="false">Bean blobs</button></nav>
+
+  <div id="tab-bean">
+  <section class="block" id="walk">
+    <h2>Step by step</h2>
+    <div class="lab">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Data</span><select id="data" aria-label="Data"></select>
+          <button class="btn ghost sm" id="newrand" type="button" hidden>New random version</button></div>
+        <div class="sect" id="pickbox"><span class="eyebrow">Transformer</span>
+          <button class="btn" id="pickbtn" type="button">Let the transformer pick the settings</button>
+          <span class="note" id="pickout">It looks at all the points at once and predicts which of 420 settings will group them best. No answers used.</span></div>
+        <div class="sect"><span class="eyebrow">Bean shape</span><div id="shape" class="sects"></div></div>
+        <div class="sect"><span class="eyebrow">Peaks and groups</span><div id="peaks"></div></div>
+        <div class="sect"><span class="eyebrow">View</span>
+          <label class="chk"><input type="checkbox" id="vblobs" checked> Group blobs (fade out along the beans)</label>
+          <label class="chk"><input type="checkbox" id="vbeans"> All beans, faint</label>
+          <label class="chk"><input type="checkbox" id="vpeaks" checked> Ring the peaks</label>
+          <button class="btn ghost sm" id="reset" type="button">Back to Asher's defaults</button></div>
+      </div>
+      <div style="display:grid;gap:14px;min-width:0;align-content:start">
+        <div class="steps" id="steps"></div>
+        <div class="explain" id="explain"></div>
+        <div class="stage">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow" id="stagetitle"></span><span class="note">click any point</span></div><canvas id="main" aria-label="Walkthrough"></canvas></div>
+          <div style="display:grid;gap:14px;align-content:start;min-width:0">
+            <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">True groups</span><span class="note" id="tinfo"></span></div><canvas id="truth" aria-label="True groups" style="cursor:default"></canvas></div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>ARI (real score)</span><b class="num" id="sari">–</b></div>
+          <div class="stat"><span>Groups / true</span><b class="num" id="sgroups">–</b></div>
+          <div class="stat"><span>Peaks</span><b class="num" id="speaks">–</b></div>
+          <div class="stat"><span>Self-grade</span><b class="num" id="sgrade">–</b></div>
+        </div>
+        <div class="row" style="align-items:stretch;gap:14px">
+          <div class="panel" style="padding:12px 14px;flex:1 1 280px;display:grid;gap:8px"><span class="eyebrow">This dataset</span><dl class="kv" id="dinfo"></dl></div>
+          <div class="panel" style="padding:12px 14px;flex:1 1 280px;display:grid;gap:8px"><span class="eyebrow">The point you clicked</span><dl class="kv" id="pinfo"></dl></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="finder">
+    <h2>A transformer that picks the settings</h2>
+    <p class="muted">Bean peaks only works when its settings fit the data, and the right size is different for every dataset. So a small transformer was trained to look at a dataset's points and predict how well each of 420 settings (neighbours k, bean size, round or bean-shaped, peak reach, minimum group size) would group them. It never sees the answers for the data it is used on. Trained on made-up clustering sets only; tested on the 24 classic clustering sets below.</p>
+    <div class="row" style="align-items:flex-start;gap:16px">
+      <div class="panel" style="padding:12px 14px;flex:1 1 380px"><div class="tw"><table class="t" id="ftbl"><thead><tr><th>Bean peaks, settings chosen by</th><th>Mean ARI</th><th>vs defaults</th></tr></thead><tbody></tbody></table></div>
+        <p class="note" style="margin-top:8px" id="fnote"></p></div>
+      <div class="panel" style="padding:12px 14px;flex:1 1 300px;display:grid;gap:8px"><span class="eyebrow">How it was trained</span><p class="note" id="fhow" style="font-size:13.5px"></p></div>
+    </div>
+    <div class="exgrid" id="fgrid"></div>
+  </section>
+
+  <section class="block" id="sizes">
+    <h2>Size changes everything</h2>
+    <p class="muted">The same data at six bean sizes (the other settings as above). Small beans cut groups into pieces; big beans melt neighbouring groups together. The right size is different for every dataset, and finding it without the answer is the hard part. Click one to use that size above.</p>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <section class="block" id="examples">
+    <h2>Where it works, where it breaks</h2>
+    <p class="muted">Default settings (k 30, size 1.5, bend 1). Left: the true groups. Right: bean peaks. Click a card to study it step by step.</p>
+    <div class="row" id="exfilter"></div>
+    <div class="exgrid" id="exgrid"></div>
+  </section>
+
+  <section class="block" id="numbers">
+    <h2>The honest numbers</h2>
+    <p class="muted">Mean ARI on the 24 classic clustering sets (260-point samples). Every method here picks its own number of groups; none is told the answer.</p>
+    <div class="row" style="align-items:flex-start;gap:16px">
+      <div class="panel" style="padding:12px 14px;flex:1 1 360px"><div class="tw"><table class="t" id="numtbl">
+        <thead><tr><th>Method</th><th>Mean ARI</th></tr></thead><tbody></tbody></table></div>
+        <p class="note" style="margin-top:8px">Bold rows are bean peaks. Given the true number of groups (cheating), Ward and GMM reach 0.80.</p></div>
+      <div class="panel" style="padding:12px 14px;flex:1 1 360px"><div class="tw"><table class="t" id="typetbl"><thead><tr><th>Data type</th><th>Sets</th><th>Bean peaks (defaults)</th></tr></thead><tbody><tr><td colspan="3">Computing…</td></tr></tbody></table></div>
+        <p class="note" style="margin-top:8px">Computed live in your browser with the default settings.</p></div>
+    </div>
+  </section>
+  </div>
+  <div id="tab-oval" hidden>
+  <section class="block" id="ovals">
+    <h2>Bean + oval</h2>
+    <p class="muted">Every point draws a curved oval to every other point. The oval bends to follow the points between them. If every slice along the oval holds points (no empty stretch) and the filled band keeps its edges (no pinch to a narrow neck), the two points are joined. Joined-up ovals make areas; each area is a group. Because the ovals chain, a group can be one long shape that bends and switches direction, like a zigzag. <b>Bean + oval</b> does the same between bean-peaks pieces instead of single points.</p>
+    <div class="lab">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Data</span><select id="odata" aria-label="Data for ovals"></select></div>
+        <div class="sect"><span class="eyebrow">Methods (tick several to compare)</span><div id="omodes" style="display:grid;gap:6px"></div><small class="note">The big plot shows the first ticked one.</small></div>
+        <div class="sect"><span class="eyebrow">Ovals</span><div id="oknobs"></div></div>
+        <div class="sect"><span class="eyebrow">View</span><label class="chk"><input type="checkbox" id="ojoin" checked> Show the joining ovals (the areas)</label>
+          <button class="btn ghost sm" id="oreset" type="button">Back to the starting values</button></div>
+      </div>
+      <div style="display:grid;gap:14px;min-width:0;align-content:start">
+        <div class="explain" id="oexplain">Click any point to see its ovals: <b style="color:var(--good)">green</b> = continuous, <b style="color:var(--mid)">orange</b> = filled but pinched (no edges), <b style="color:var(--bad)">red</b> = an empty stretch.</div>
+        <div class="stage">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">Groups and their ovals</span><span class="note">click any point</span></div><canvas id="omain" aria-label="Oval groups"></canvas></div>
+          <div style="display:grid;gap:14px;align-content:start;min-width:0">
+            <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">True groups</span><span class="note" id="otinfo"></span></div><canvas id="otruth" aria-label="True groups" style="cursor:default"></canvas></div>
+          </div>
+        </div>
+        <div class="strip" id="ocmp"></div>
+        <div class="stats">
+          <div class="stat"><span>ARI (real score)</span><b class="num" id="oari">–</b></div>
+          <div class="stat"><span>Groups / true</span><b class="num" id="ogroups">–</b></div>
+          <div class="stat"><span>Method shown</span><b class="num" id="obase" style="font-size:15px">–</b></div>
+          <div class="stat"><span>Joins</span><b class="num" id="otested">–</b></div>
+        </div>
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">On every set (current settings)</span><span class="note" id="omean"></span></div>
+        <div class="exgrid" id="ogrid"></div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  <div id="tab-size" hidden>
+  <section class="block">
+    <h2>Size experimenter</h2>
+    <p class="muted">Drag the size and watch the groups change. Two ways to measure "size 1": <b>your rule</b> (each bean from its own point's k-th neighbour, so every bean has its own scale) or <b>clump spacing</b> (one scale for every bean, measured where the points are packed tightest: the typical distance to the m-th neighbour among the densest share of points). The charts show which rule lets one size work across many datasets.</p>
+    <div class="lab">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Mode</span><div class="steps" id="xmode"><button class="step" type="button" data-x="orig" aria-pressed="false">Original bean peaks</button><button class="step" type="button" data-x="rules" aria-pressed="true">With rules</button><button class="step" type="button" data-x="auto" aria-pressed="false">Both: let it choose</button><button class="step" type="button" data-x="eq" aria-pressed="false">Equilibrium (every size)</button></div>
+          <label id="xbybox" hidden style="display:grid;gap:4px;margin-top:8px"><small class="note">It chooses by</small><select id="xby" aria-label="How it chooses"><option value="asher">density, shape, border density and blob extension (Asher's)</option><option value="dbcv">DBCV score</option></select></label>
+          <label id="xcutbox" hidden style="display:grid;gap:4px;margin-top:8px"><span class="row" style="justify-content:space-between"><small>Link two neighbours if together at least</small><b class="num" id="xcutv">50%</b></span><input type="range" id="xcut" min="30" max="80" step="5" value="50" aria-label="Link cut-off"><small class="note">of the time (averaged over every size). It never gives one group: if everything links up, the cut-off is raised until there are two or more.</small></label>
+          <label id="xdsbox" hidden class="row" style="gap:8px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="xds" checked><small><b>Density helps:</b> afterwards, look inside each group: lay it along its bean and smooth it into a density profile. If the second derivative finds a valley deeper than 30% and more than 2 standard deviations of chance wobble, the group is two hills, so cut it there (repeat until no group has one).</small></label>
+          <label id="xeqkbox" hidden style="display:grid;gap:4px;margin-top:6px"><small>Number of groups</small><select id="xeqk" aria-label="Number of groups"><option value="auto">it finds the number itself</option><option value="true">give it the true number (each set's own)</option><option value="type">give it a number I type</option></select>
+            <input type="number" id="xeqkn" min="2" max="60" value="7" hidden aria-label="Number of groups to make" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)">
+            <small class="note" id="xeqknote">Given a number, it cuts the same average into exactly that many groups (joining the two groups that are together most often, again and again).</small></label>
+          <label id="xeqwbox" hidden style="display:grid;gap:4px;margin-top:6px"><small>Each size counts</small><select id="xeqw" aria-label="Size weighting"><option value="plain">the same (plain average)</option><option value="settled">by how settled it is (calm sizes count most)</option></select></label>
+          <small class="note" id="xmodenote">Rules on: the size rule, gap stop and reach-across settings below apply.</small></div>
+        <div class="sect"><span class="eyebrow">Data</span><select id="xdata" aria-label="Data for the size experimenter"></select></div>
+        <div class="sect"><span class="eyebrow">Size</span>
+          <label class="sl" id="xsizebox"><span class="top"><span>Bean size</span><span class="pill" id="xcv">1.5</span></span><input type="range" id="xc" min="0" max="1" step=".002" value=".545"><small>Updates live as you drag.</small></label>
+          <label class="sl" id="xrulebox"><span class="top"><span>"Size 1" is measured from</span></span><select id="xrule"><option value="kth">each point's own k-th neighbour (Asher's)</option><option value="clump">clump spacing (densest points)</option></select></label>
+          <div id="xclump" hidden style="display:grid;gap:9px">
+            <label class="sl"><span class="top"><span>Densest share of points</span><span class="pill" id="xpctv">25%</span></span><input type="range" id="xpct" min="5" max="100" step="5" value="25"><small>The spacing is measured among this share of the most packed points.</small></label>
+            <label class="sl"><span class="top"><span>Spacing neighbour m</span><span class="pill" id="xmv">7</span></span><input type="range" id="xm" min="2" max="30" step="1" value="7"><small>Spacing = distance to a point's m-th nearest neighbour.</small></label>
+          </div></div>
+        <div class="sect" id="xcoresect"><span class="eyebrow">Group centres</span>
+          <label class="sl"><span class="top"><span>Each group's centre is</span></span><select id="xcore"><option value="0">one peak point (original)</option><option value="1">a dense bean core</option></select></label>
+          <label class="sl" id="xcfbox" hidden><span class="top"><span>Core = points at least this dense vs their hill's top</span><span class="pill" id="xcfv">80%</span></span><input type="range" id="xcf" min="30" max="99" step="1" value="80"><small>Core points inside each other's beans link into one dense bean-shaped centre (outlined). Every other point climbs and joins the first core it reaches.</small></label></div>
+        <div class="sect" id="xgrowsect"><span class="eyebrow">Grow with a gap stop</span>
+          <label class="chk"><input type="checkbox" id="xgrow"> Grow the size step by step, but never join two groups whose spacing is bigger than a share of the group's width</label>
+          <label class="sl"><span class="top"><span>Gap limit (share of the group's width)</span><span class="pill" id="xratv">50%</span></span><input type="range" id="xrat" min="5" max="200" step="5" value="50"><small>When growing would join two groups, the gap between their closest points is compared with the smaller group's width. Bigger gap → they stay apart for good. With this on, the size slider is how far it may grow.</small></label>
+          <label class="chk"><input type="checkbox" id="xcross"> Never let a group reach across another group to a far-off group (when the gap is over 2 local spacings, no straight line between the two may cut through a different group)</label>
+          <label class="sl"><span class="top"><span>Join only if overlapping, or else end to end along the curve</span></span><select id="xends"><option value="">off</option><option value="far">yes, for far-off joins (gap over 2 spacings)</option><option value="all">yes, for every join</option></select>
+            <small>Two groups may join if their areas overlap (a disc of 3/4 local spacing around each point). If they don't overlap, each group's centre line is fitted as a gentle curve and carried on past its ends (same bend, its own thickness, no extra angle); they join only if the continued curve runs into the other group (both ways for two stretched groups; a round group can be joined by a stretched group pointing at it).</small></label></div>
+        <div class="sect"><span class="eyebrow">Bean shape</span>
+          <label class="sl"><span class="top"><span>Neighbours k</span><span class="pill" id="xkv">30</span></span><input type="range" id="xk" min="3" max="60" step="1" value="30"><small>Points each bean is fitted to (and, with your rule, what sets its scale).</small></label>
+          <label class="sl"><span class="top"><span>Stretch</span><span class="pill" id="xstv">1</span></span><input type="range" id="xst" min="0" max="2" step=".1" value="1"><small>0 = round, 1 = bean.</small></label>
+          <label class="sl"><span class="top"><span>Minimum group size</span><span class="pill" id="xmsv">1</span></span><input type="range" id="xms" min="1" max="20" step="1" value="1"></label></div>
+        <div class="sect"><span class="eyebrow">Connecting area drawn as</span><select id="xview"><option value="auto">bean tips in Original, blobs with rules</option><option value="tips">bean tips only (each bean plus what comes out of its two ends)</option><option value="blobs">soft blobs</option><option value="none">dots only</option></select></div>
+      </div>
+      <div style="display:grid;gap:14px;min-width:0;align-content:start">
+        <div class="stage">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">Bean peaks at this size</span><span class="note" id="xinfo"></span></div><canvas id="xmain" aria-label="Groups at this size" style="cursor:default"></canvas></div>
+          <div style="display:grid;gap:14px;align-content:start;min-width:0">
+            <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">True groups</span><span class="note" id="xtinfo"></span></div><canvas id="xtruth" aria-label="True groups" style="cursor:default"></canvas></div>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">See the difference at this size</span><span class="note" id="xdiff"></span></div>
+        <p class="note" id="xpick" hidden></p>
+        <div class="plotcard" id="xeqcard" hidden style="cursor:default"><div class="row" style="justify-content:space-between"><span class="eyebrow">How settled the groups are at every size</span><span class="note"><span style="color:var(--accent)">━</span> share of each point's neighbours not changing · <span style="color:var(--muted)">┅</span> groups ÷ true ÷ 3</span></div><canvas id="xeqchart" style="aspect-ratio:3.2" aria-label="Settledness by size"></canvas><p class="note" id="xeqnote"></p></div>
+        <div class="plotcard" id="xwatch" hidden style="cursor:default"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="eyebrow">Watch it decide</span><span class="row" style="gap:6px"><button class="btn ghost sm" type="button" id="xwprev">◀</button><button class="btn sm" type="button" id="xwplay">Play</button><button class="btn ghost sm" type="button" id="xwnext">▶</button><button class="btn ghost sm" type="button" id="xwend">The pick</button></span></div>
+          <div class="stage"><div style="display:grid;gap:6px;min-width:0"><span class="note" id="xwtitle"></span><canvas id="xwmain" aria-label="Groups at this size, with bean outlines"></canvas></div>
+            <div style="display:grid;gap:6px;min-width:0;align-content:start"><span class="note">The pick so far (average over the sizes used up to here)</span><canvas id="xwpick" aria-label="Running average pick"></canvas></div></div>
+          <input type="range" id="xwstep" min="0" max="40" step="1" value="0" aria-label="Size being tried">
+          <p class="note" id="xwnote"></p>
+          <div class="strip" id="xwstrip" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr))"></div></div>
+        <div class="strip" id="xcmp" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="mini" style="cursor:default"><canvas></canvas><span class="meta">Original bean peaks</span><span class="meta" data-m></span></div>
+          <div class="mini" style="cursor:default"><canvas></canvas><span class="meta" id="xcmpname">With your rules</span><span class="meta" data-m></span></div></div>
+        <div class="stats">
+          <div class="stat"><span>ARI (real score)</span><b class="num" id="xari">–</b></div>
+          <div class="stat"><span>Groups / true</span><b class="num" id="xgroups">–</b></div>
+          <div class="stat"><span>Best size here</span><b class="num" id="xbest">–</b></div>
+          <div class="stat"><span>Bean reach (data units)</span><b class="num" id="xreach">–</b></div>
+        </div>
+        <div class="plotcard" style="cursor:default"><div class="row" style="justify-content:space-between"><span class="eyebrow">This dataset: score and groups at every size</span><span class="note">click the chart to jump · <span style="color:var(--accent)">━</span> score · <span style="color:var(--muted)">┅</span> groups ÷ true</span></div><canvas id="xchart" style="aspect-ratio:3.2;cursor:pointer" aria-label="Score by size"></canvas></div>
+        <div class="plotcard" style="cursor:default"><div class="row" style="justify-content:space-between"><span class="eyebrow">All 24 classic sets: mean score at every size</span><span class="note"><span style="color:var(--accent)">━</span> current rule · <span style="color:var(--muted)">┅</span> the other rule</span></div><canvas id="xall" style="aspect-ratio:3.2;cursor:pointer" aria-label="Mean score by size"></canvas><p class="note" id="xallnote"></p></div>
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">Every set at this size</span><span class="note" id="xmean"></span></div>
+        <div class="strip" id="xgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+  <div id="tab-blobs" hidden>
+  <section class="block">
+    <h2>Bean blobs</h2>
+    <p class="muted">Start from the groups the original bean climb makes, then keep joining them, and watch every step. <b>Gravity</b>: every group is a body as heavy as its number of points; bodies pull on each other, slide together and join when they touch. Each join releases energy (heavier and farther apart = more); it stops just before a join whose energy is a massive jump over every join before it. <b>Shape joins</b>: every group is fitted as one big bean; each round joins the two touching beans whose joined bean changes the shape least, and it stops at the first round where the shape changes. <b>Nearest neighbour</b>: every point links to its closest neighbour, then those little neighbourhoods join when their beans reach each other. <b>Short-end wedges</b>: each group sends a narrowing wedge out of its two short ends; groups whose wedges meet join. <b>Density ooze</b>: groups join only if the joined group's density settles into one hill (no real valley by the second derivative).</p>
+    <div class="lab">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Method</span><div class="steps" id="bmode"><button class="step" type="button" data-b="grav" aria-pressed="true">Gravity</button><button class="step" type="button" data-b="shape" aria-pressed="false">Shape joins</button><button class="step" type="button" data-b="nn" aria-pressed="false">Nearest neighbour</button><button class="step" type="button" data-b="wedge" aria-pressed="false">Short-end wedges</button><button class="step" type="button" data-b="ooze" aria-pressed="false">Density ooze</button></div></div>
+        <div class="sect"><span class="eyebrow">Data</span><select id="bdata" aria-label="Data for bean blobs"></select></div>
+        <div class="sect"><span class="eyebrow">Start</span>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Bean size of the starting climb</small><b class="num" id="bsizev">0.50</b></span><input type="range" id="bsize" min=".2" max="1.5" step=".05" value=".5"></label>
+          <label style="display:grid;gap:4px"><small>"Size 1" is measured from</small><select id="brule"><option value="kth">each point's own k-th neighbour (original)</option><option value="clump">clump spacing</option></select></label>
+          <small class="note" id="bstartnote"></small></div>
+        <div class="sect" id="bgravsect"><span class="eyebrow">Gravity</span>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Gravity constant G</small><b class="num" id="bGv">1e-5</b></span><input type="range" id="bG" min="-6.5" max="-2.5" step=".25" value="-5"></label>
+          <small class="note">Bigger G = the pull reaches farther (a body only moves when its pull beats a fixed friction).</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Stop at an energy jump of</small><b class="num" id="bjumpv">3×</b></span><input type="range" id="bjump" min="1.5" max="10" step=".5" value="3"></label>
+          <small class="note">Stops just before the first join whose energy is this many times bigger than every join before it.</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>…but only a jump down to</small><b class="num" id="bfewv">2 groups or fewer</b></span><input type="range" id="bfew" min="1" max="11" step="1" value="2"></label>
+          <small class="note">A massive jump only stops it if that join would leave this many groups or fewer; other jumps are ignored and it keeps going. Far right = any jump counts.</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Refuse a join that changes density more than</small><b class="num" id="bdensv">off</b></span><input type="range" id="bdens" min="1.2" max="4.2" step=".1" value="4.2"></label>
+          <small class="note">Density = points ÷ area of the group's outline. If joining two bodies would make either one's density change by more than this (a gap between them, or a dense clump joining a thin spread), they refuse and stop pulling on each other. Far right = off.</small></div>
+        <div class="sect" id="boozesect" hidden><span class="eyebrow">Density ooze</span>
+          <small class="note">The map shows each group's density spreading through its area. To test a join it lays the joined group along its bean and smooths it into a density profile; the second derivative finds valleys (density falls, then rises again). A valley between the two parts deeper than both limits below means two hills: they stay apart. If the joined profile settles into one hill, they join (smoothest first).</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Valley deeper than</small><b class="num" id="bodipv">10%</b></span><input type="range" id="bodip" min=".02" max=".6" step=".02" value=".1"></label>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>…and bigger than the wobble by</small><b class="num" id="bozv">1.0 sd</b></span><input type="range" id="boz" min=".25" max="3" step=".25" value="1"></label>
+          <small class="note">Wobble = how much a density made of this few points jumps around by chance (1 sd = 1/√(points under the lower hill)).</small></div>
+        <div class="sect" id="bwedgesect" hidden><span class="eyebrow">Short-end wedges</span>
+          <small class="note">Every group is fitted as one bean. Out of each of its two short ends comes a wedge: as thick as the bean where it starts, following the bean's curve, narrowing to a point. Two groups join when their wedges meet (or a wedge runs into a round group, which has no short ends). Round after round until nothing meets.</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Wedge length (× the bean's length)</small><b class="num" id="bwfv">0.50</b></span><input type="range" id="bwf" min=".1" max="1.5" step=".05" value=".5"></label>
+          <label style="display:grid;gap:4px"><small>Join when</small><select id="bwway"><option value="face">they face each other (both wedges reach)</option><option value="loose">either wedge reaches the other</option></select></label></div>
+        <div class="sect" id="bnnsect" hidden><span class="eyebrow">Nearest neighbour</span>
+          <small class="note">Every point links to its closest neighbour; the little chains that makes are the first neighbourhoods. Each round, every neighbourhood is fitted as one bean (grown by the reach below), and two neighbourhoods join when their beans reach each other. It stops when a round joins nothing. (It does not use the starting climb above.)</small>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Bean reach (local spacings)</small><b class="num" id="bnnrv">0.00</b></span><input type="range" id="bnnr" min="0" max="1.5" step=".05" value="0"></label>
+          <label style="display:grid;gap:4px"><small>Join when</small><select id="bnnway"><option value="mutual">both beans reach the other</option><option value="one">either bean reaches the other</option></select></label>
+          <label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" id="bnnkeep"><small>Keep density and direction: a point only links to a neighbour of similar density lying along its direction (within 45°), and neighbourhoods only join if their densities are similar and, when both are stretched, they point the same way (within 30°)</small></label>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>"Similar density" = within</small><b class="num" id="bnndlv">1.5×</b></span><input type="range" id="bnndl" min="1.1" max="4" step=".1" value="1.5"></label></div>
+        <div class="sect" id="bshapesect" hidden><span class="eyebrow">Shape joins</span>
+          <label style="display:grid;gap:4px"><span class="row" style="justify-content:space-between"><small>Shape change that counts</small><b class="num" id="blimv">1.20</b></span><input type="range" id="blim" min="1.05" max="2.5" step=".05" value="1.2"></label>
+          <small class="note">Change = how much thicker the joined bean is than the thicker part × (1 + waist), waist = how much thinner or emptier the join is than the bean on both sides of it. 1 = one shape carrying on.</small></div>
+      </div>
+      <div style="display:grid;gap:14px;min-width:0;align-content:start">
+        <div class="stage">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow" id="bmaintitle">The bodies moving</span><span class="note" id="binfo"></span></div><canvas id="bmain" aria-label="Blobs at this step" style="cursor:default"></canvas></div>
+          <div style="display:grid;gap:14px;align-content:start;min-width:0">
+            <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">Groups on the real data</span></div><canvas id="borig" aria-label="Groups at this step on the real data" style="cursor:default"></canvas></div>
+            <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">True groups</span><span class="note" id="btinfo"></span></div><canvas id="btruth" aria-label="True groups" style="cursor:default"></canvas></div>
+          </div>
+        </div>
+        <div class="plotcard" style="cursor:default"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span class="eyebrow">Every step</span><span class="row" style="gap:6px"><button class="btn ghost sm" type="button" id="bprev">◀</button><button class="btn sm" type="button" id="bplay">Play</button><button class="btn ghost sm" type="button" id="bnext">▶</button><button class="btn ghost sm" type="button" id="bgostop">Go to the stop</button></span></div>
+          <input type="range" id="bstep" min="0" max="0" step="1" value="0" aria-label="Step"><p class="note" id="bstepnote"></p></div>
+        <div class="stats">
+          <div class="stat"><span>ARI at this step</span><b class="num" id="bari">–</b></div>
+          <div class="stat"><span>Groups / true</span><b class="num" id="bgroups">–</b></div>
+          <div class="stat"><span>Where it stops</span><b class="num" id="bstop">–</b></div>
+          <div class="stat"><span>Best step (peeking)</span><b class="num" id="bbest">–</b></div>
+        </div>
+        <div class="plotcard" style="cursor:default"><div class="row" style="justify-content:space-between"><span class="eyebrow" id="bcharttitle">Energy at every step</span><span class="note" id="bchartnote"></span></div><canvas id="bchart" style="aspect-ratio:3.2;cursor:pointer" aria-label="Energy by step"></canvas></div>
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">Every join</span><span class="note">click one to jump there</span></div>
+        <div class="strip" id="bjoins" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+        <div class="row" style="justify-content:space-between"><span class="eyebrow">All 24 classic sets, where it stops</span><span class="note" id="bmean"></span></div>
+        <div class="strip" id="bgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script>
+const BENCH = __BENCH__;
+__CODE__
+
+/* ---------- data ---------- */
+// ordinary clustering only: groups of points (BLOBSETS in settings/study.js), no rings, lines or spirals
+const FEW = BLOBSETS.slice(0, 14);
+const TYPES = [["madeup","Made up"],["few","Classic sets: a few groups"],["many","Classic sets: many groups"]];
+const typeOf = n => FEW.includes(n) ? "few" : "many";
+const SETS = [];
+[["blobs","Four blobs"],["uneven","Uneven sizes"],["stretched","Stretched groups"],["touching","Two touching blobs"]].forEach(([g, l]) => { const [P, L] = GEN[g](rng(11)); SETS.push({id: "g:" + g, name: l, type: "madeup", P, L}); });
+for(let i=1;i<=6;i++){ const [P, L] = makeBlobs(rng(7919*(90000+i) + 13)); SETS.push({id: "r:" + i, name: `Random made-up #${i}`, type: "madeup", P, L, rand: true}); }
+BENCH.filter(b => BLOBSETS.includes(b.name)).forEach(b => SETS.push({id: "b:" + b.name, name: b.name, type: typeOf(b.name), P: b.P, L: b.L}));
+const byId = id => SETS.find(s => s.id === id);
+
+/* ---------- bean peaks with every knob exposed (defaults = Asher's original) ---------- */
+const KNOBS = {
+  shape: [
+    ["k","Neighbours k","Each bean is fitted to this many nearest neighbours. More = smoother, longer-range shapes.",3,60,1,30],
+    ["c","Bean size","Multiplies every bean. The single most important setting.",.2,5,.05,1.5],
+    ["bend","Bend","How much a bean may curve along its neighbours (0 = straight oval).",0,2,.05,1],
+    ["stretch","Stretch strength","0 = round beans, 1 = normal, 2 = extra long and thin.",0,2.5,.1,1],
+    ["floor","Minimum thickness","Stops beans getting needle-thin (share of their length).",.02,1,.01,.15],
+  ],
+  peaks: [
+    ["reach","Peak reach","A point is a peak if no denser point lies inside its bean x this. Bigger = fewer, bigger groups.",.3,3,.05,1],
+    ["minsize","Minimum group size","Groups smaller than this many points join their nearest bigger group.",1,40,1,1],
+  ],
+};
+const DEF = {}; [...KNOBS.shape, ...KNOBS.peaks].forEach(k => DEF[k[0]] = k[6]); DEF.rule = "kth"; DEF.dens = "count";
+/* beanStudy, the settings grid and the point features live in settings/study.js (embedded by build.py) */
+
+/* ---------- drawing ---------- */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 2) => (v == null || isNaN(v)) ? "–" : v.toFixed(d);
+const cls = v => v >= .8 ? "good" : v >= .5 ? "mid" : "bad";
+function setup(cv){ const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200; cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,w); const pad = 6, sc = w - 2*pad; return {g, w, pad, sc, X: x => pad + x*sc}; }
+function dots(c, P, colorOf, r){ const {g, X} = c; g.globalAlpha = .9; for(let i=0;i<P.length;i++){ g.fillStyle = colorOf(i); g.beginPath(); g.arc(X(P[i][0]), X(P[i][1]), r || Math.max(1.6, c.w/170), 0, 6.2832); g.fill(); } g.globalAlpha = 1; }
+function blobs(c, P, L, F, W = 150){
+  const sz = {}; L.forEach(v => sz[v] = (sz[v]||0) + 1); const big = L.map(v => sz[v] >= Math.max(5, .03*L.length) ? v : -1);
+  const img = groupBlobs(P, big, F, W), off = document.createElement("canvas"); off.width = W; off.height = W; off.getContext("2d").putImageData(new ImageData(img, W, W), 0, 0);
+  c.g.imageSmoothingEnabled = true; c.g.drawImage(off, c.pad, c.pad, c.sc, c.sc);
+}
+const col = (L, i) => L[i] < 0 ? css("--noise") : PAL[L[i] % PAL.length];
+
+/* ---------- walkthrough ---------- */
+const STEPS = [
+  ["Neighbours", s => `Pick a point (click one). Bean peaks starts by finding its <b>${s.o.k} nearest neighbours</b> (highlighted). Everything about this point's bean comes from where these neighbours sit.`],
+  ["Direction", s => `The neighbours spread out more in one direction than the other. That <b>main direction</b> (the long arrow) becomes the bean's length; the short arrow is its width. ${s.sel != null ? `Here the spread is <b>${fmt(s.r.F[s.sel].su/s.r.F[s.sel].sw, 1)}x</b> longer than wide.` : ""}`],
+  ["Bend", s => `Along that direction, a gentle curve <b>w = a·u²</b> is fitted through the neighbours, so the bean can follow a group that curves. Bend setting = ${s.o.bend} (0 keeps it straight).`],
+  ["Bean", s => `The bean: an oval bent along that curve, as long as the neighbours spread and <b>${s.o.c}x</b> the distance to the ${s.o.k}th neighbour in size. Dense places get small beans, sparse places big ones. Turn on "All beans" to see every point's bean.`],
+  ["Density", s => `Each point's <b>density</b> is how many beans cover it (${s.o.dens === "soft" ? "soft count: being near a bean's centre counts more" : "plain count"}). Darker = denser. ${s.sel != null ? `The point you picked is covered by <b>${fmt(s.r.cov[s.sel], s.o.dens === "soft" ? 1 : 0)}</b> beans.` : ""}`],
+  ["Peaks and climbing", s => `A point with no denser point inside its own bean (x${s.o.reach}) is a <b>peak</b> (ringed). Every other point steps to the nearest denser point inside its bean, and keeps climbing until it reaches a peak. ${s.sel != null ? `Your point climbs <b>${s.path.length - 1}</b> step${s.path.length === 2 ? "" : "s"} to its peak.` : ""}`],
+  ["Groups", s => `<b>One group per peak</b>: every point joins the peak it climbed to. ${s.o.minsize > 1 ? `Groups under ${s.o.minsize} points then join their nearest bigger group. ` : ""}The blobs show each group fading out along the direction its beans run. Real score here: <b>${fmt(s.A)}</b>.`],
+];
+const S = {id: "g:uneven", step: 6, sel: null, o: {...DEF}, r: null, path: []};
+function knobHTML(list){ return list.map(([id, l, help, lo, hi, st, v]) => `<label class="sl"><span class="top"><span>${l}</span><span class="pill" id="v-${id}">${v}</span></span><input type="range" id="k-${id}" min="${lo}" max="${hi}" step="${st}" value="${v}"><small>${help}</small></label>`).join(""); }
+function readKnobs(){ [...KNOBS.shape, ...KNOBS.peaks].forEach(([id]) => S.o[id] = +document.getElementById("k-" + id).value); S.o.rule = document.getElementById("k-rule").value; S.o.dens = document.getElementById("k-dens").value; }
+function setKnobs(o){ [...KNOBS.shape, ...KNOBS.peaks].forEach(([id]) => { document.getElementById("k-" + id).value = o[id]; document.getElementById("v-" + id).textContent = o[id]; }); document.getElementById("k-rule").value = o.rule; document.getElementById("k-dens").value = o.dens; }
+function compute(){ const s = byId(S.id); S.r = beanStudy(s.P, S.o); S.A = ari(s.L, S.r.L); if(S.sel == null || S.sel >= s.P.length) S.sel = pickDefault(s); climb(); }
+function pickDefault(s){ let b = 0, bv = -1; s.P.forEach((p,i) => { const v = -Math.hypot(p[0]-.5, p[1]-.35); if(v > bv){ bv = v; b = i; } }); return b; }
+function climb(){ const p = [S.sel]; let x = S.sel, guard = 0; while(!S.r.peak[x] && S.r.parent[x] >= 0 && guard++ < 500){ x = S.r.parent[x]; p.push(x); } S.path = p; }
+function drawMain(){
+  const s = byId(S.id), r = S.r, c = setup(document.getElementById("main")), {g, X} = c, st = S.step, i = S.sel, f = r.F[i];
+  document.getElementById("stagetitle").textContent = `Step ${st + 1}: ${STEPS[st][0]}`;
+  if(st >= 6 && document.getElementById("vblobs").checked) blobs(c, s.P, r.L, r.F);
+  if(document.getElementById("vbeans").checked || st === 3){ g.strokeStyle = css("--muted"); g.lineWidth = 1; g.globalAlpha = st === 3 && !document.getElementById("vbeans").checked ? 0 : .13;
+    r.poly.forEach(pp => { g.beginPath(); pp.forEach((q,a) => a ? g.lineTo(X(q[0]), X(q[1])) : g.moveTo(X(q[0]), X(q[1]))); g.closePath(); g.stroke(); }); g.globalAlpha = 1; }
+  const maxc = Math.max(...r.cov);
+  const colorOf = st <= 3 ? (k => css("--muted")) : st === 4 || st === 5 ? (k => { const t = r.cov[k]/maxc; return `hsl(24, ${40 + 50*t}%, ${78 - 48*t}%)`; }) : (k => col(r.L, k));
+  dots(c, s.P, colorOf);
+  if(st === 0 || st === 1 || st === 2){ g.strokeStyle = css("--accent"); g.globalAlpha = .45; g.lineWidth = 1; r.NB[i].forEach(j => { g.beginPath(); g.moveTo(X(s.P[i][0]), X(s.P[i][1])); g.lineTo(X(s.P[j][0]), X(s.P[j][1])); g.stroke(); });
+    g.globalAlpha = 1; g.fillStyle = css("--accent"); r.NB[i].forEach(j => { g.beginPath(); g.arc(X(s.P[j][0]), X(s.P[j][1]), 3.2, 0, 6.2832); g.fill(); }); }
+  if(st === 1 || st === 2){ const Lh = f.su*2.2, T = f.sw*2.2; g.strokeStyle = css("--ink"); g.lineWidth = 2.5;
+    const arrow = (dx, dy, len) => { const x0 = X(f.x), y0 = X(f.y), x1 = X(f.x + dx*len), y1 = X(f.y + dy*len); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    arrow(f.ex[0], f.ex[1], Lh); arrow(-f.ex[0], -f.ex[1], Lh); g.lineWidth = 1.5; arrow(f.ey[0], f.ey[1], T); arrow(-f.ey[0], -f.ey[1], T); }
+  if(st === 2){ g.strokeStyle = css("--heat"); g.lineWidth = 2.5; g.beginPath(); const Lh = f.su*2.6; for(let t=0;t<=40;t++){ const u = -Lh + 2*Lh*t/40, w = f.a*u*u, x = f.x + u*f.ex[0] + w*f.ey[0], y = f.y + u*f.ex[1] + w*f.ey[1]; t ? g.lineTo(X(x), X(y)) : g.moveTo(X(x), X(y)); } g.stroke(); }
+  if(st >= 3){ g.strokeStyle = css("--accent"); g.lineWidth = 2.2; g.fillStyle = css("--accent"); g.globalAlpha = .12; const pp = r.poly[i]; g.beginPath(); pp.forEach((q,a) => a ? g.lineTo(X(q[0]), X(q[1])) : g.moveTo(X(q[0]), X(q[1]))); g.closePath(); g.fill(); g.globalAlpha = 1; g.stroke(); }
+  if(st >= 5 && document.getElementById("vpeaks").checked){ g.strokeStyle = css("--ink"); g.lineWidth = 2; r.peaks.forEach(k => { g.beginPath(); g.arc(X(s.P[k][0]), X(s.P[k][1]), 7, 0, 6.2832); g.stroke(); }); }
+  if(st === 5){ g.strokeStyle = css("--ink"); g.lineWidth = 2; for(let t=0;t+1<S.path.length;t++){ const a = s.P[S.path[t]], b = s.P[S.path[t+1]], x0 = X(a[0]), y0 = X(a[1]), x1 = X(b[0]), y1 = X(b[1]), ang = Math.atan2(y1-y0, x1-x0);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 7*Math.cos(ang - .4), y1 - 7*Math.sin(ang - .4)); g.lineTo(x1 - 7*Math.cos(ang + .4), y1 - 7*Math.sin(ang + .4)); g.fillStyle = css("--ink"); g.fill(); } }
+  g.fillStyle = css("--ink"); g.beginPath(); g.arc(X(s.P[i][0]), X(s.P[i][1]), 5, 0, 6.2832); g.fill(); g.strokeStyle = css("--panel"); g.lineWidth = 1.5; g.stroke();
+}
+function render(){
+  const s = byId(S.id), r = S.r;
+  document.getElementById("explain").innerHTML = STEPS[S.step][1](S);
+  document.querySelectorAll("#steps .step").forEach((b,k) => b.setAttribute("aria-pressed", String(k === S.step)));
+  drawMain();
+  const ct = setup(document.getElementById("truth")); dots(ct, s.P, k => col(s.L, k));
+  const K = new Set(s.L).size, G = new Set(r.L).size, sg = selfGrade(s.P, r.L);
+  document.getElementById("tinfo").textContent = `${s.P.length} points · ${K} groups`;
+  const a = document.getElementById("sari"); a.textContent = fmt(S.A); a.className = "num " + cls(S.A);
+  document.getElementById("sgroups").textContent = `${G} / ${K}`; document.getElementById("speaks").textContent = r.peaks.length; document.getElementById("sgrade").textContent = fmt(sg.grade);
+  // dataset info
+  const n = s.P.length, r7 = r.D.map(row => row.slice().sort((x,y) => x-y)[Math.min(7, n-1)]), srt = r7.slice().sort((x,y) => x-y), q = p => srt[Math.floor(p*(n-1))];
+  const sizes = Object.values(r.L.reduce((m,v) => (m[v] = (m[v]||0) + 1, m), {})).sort((x,y) => y-x);
+  const meanStretch = r.F.reduce((x,f) => x + f.su/f.sw, 0)/n, meanBend = r.F.reduce((x,f) => x + Math.abs(f.a)*f.su, 0)/n;
+  document.getElementById("dinfo").innerHTML = [
+    ["Points", n], ["True groups", K], ["Typical spacing (7th neighbour)", fmt(q(.5), 3)],
+    ["Density unevenness (sparse ÷ dense spacing)", fmt(q(.9)/q(.1), 1) + "x"], ["Average bean stretch (long ÷ wide)", fmt(meanStretch, 1) + "x"],
+    ["Average bend (curve over the bean)", fmt(meanBend, 2)], ["Peaks found", r.peaks.length], ["Group sizes (biggest first)", sizes.slice(0, 6).join(", ") + (sizes.length > 6 ? ", …" : "")],
+    ["Self-grade (no labels)", fmt(sg.grade)], ["Data type", (TYPES.find(t => t[0] === s.type) || ["",""])[1]],
+  ].map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  const i = S.sel, f = r.F[i];
+  document.getElementById("pinfo").innerHTML = [
+    ["Point", `#${i}`], ["True group / found group", `${s.L[i]} / ${r.L[i]}`], ["Distance to ${k}th neighbour".replace("${k}", S.o.k), fmt(r.D[i][r.NB[i][r.NB[i].length-1]], 3)],
+    ["Bean length / width", `${fmt(2*f.al*f.R, 3)} / ${fmt(2*f.be*f.R, 3)}`], ["Neighbours spread (long ÷ wide)", fmt(f.su/f.sw, 1) + "x"], ["Bend a", fmt(f.a, 2)],
+    ["Density (beans covering it)", fmt(r.cov[i], S.o.dens === "soft" ? 1 : 0)], ["Is it a peak?", r.peak[i] ? "yes" : "no"], ["Steps to its peak", S.path.length - 1], ["Its peak", `#${S.path[S.path.length-1]}`],
+  ].map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  document.getElementById("newrand").hidden = !s.rand;
+}
+function strip(){
+  const s = byId(S.id), el = document.getElementById("strip"), sizes = [.3, .6, 1, 1.5, 2.5, 4];
+  el.innerHTML = sizes.map(c => `<button class="mini" type="button" data-c="${c}"><canvas></canvas><span class="meta">size ${c}</span><span class="meta" data-m>…</span></button>`).join("");
+  sizes.forEach((c, k) => setTimeout(() => { if(byId(S.id) !== s) return; const r = beanStudy(s.P, {...S.o, c}), card = el.children[k], cc = setup(card.querySelector("canvas"));
+    blobs(cc, s.P, r.L, r.F, 80); dots(cc, s.P, i => col(r.L, i), 1.4); const A = ari(s.L, r.L);
+    card.querySelector("[data-m]").innerHTML = `<span class="${cls(A)}">ARI ${fmt(A)}</span> · ${new Set(r.L).size} groups`; }, 30*k));
+}
+function full(){ compute(); render(); strip(); }
+
+/* ---------- the settings finder ---------- */
+const FINDER = __FINDER__, FRES = __FRESULTS__;
+const gridName = g => `k ${g.k} · size ${g.c} · ${g.stretch ? "bean" : "round"} · reach ${g.reach}${g.minsize > 1 ? " · min " + g.minsize : ""}`;
+function applyGrid(g){ S.o = {...DEF, k: g.k, c: g.c, stretch: g.stretch, reach: g.reach, minsize: g.minsize}; setKnobs(S.o); full(); }
+function pickSettings(){
+  const s = byId(S.id), out = document.getElementById("pickout");
+  if(!FINDER){ out.textContent = "The transformer is still training."; return; }
+  out.textContent = "Thinking…";
+  setTimeout(() => { const t0 = performance.now(), sc = finderScores(s.P, FINDER), ord = sc.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]);
+    const g = GRID[ord[0][1]], aDef = ari(s.L, beanStudy(s.P, DEF).L); applyGrid(g);
+    out.innerHTML = `Picked <b>${esc(gridName(g))}</b>. It expected ARI ${fmt(ord[0][0])}; real ARI <b class="${cls(S.A)}">${fmt(S.A)}</b> (defaults: ${fmt(aDef)}). <span class="muted">${Math.round(performance.now() - t0)} ms</span>`; }, 20);
+}
+function finderSection(){
+  const tb = document.querySelector("#ftbl tbody"), note = document.getElementById("fnote");
+  document.getElementById("fhow").innerHTML = FRES ? `30,000 made-up clustering sets (2 to 40 groups: round or stretched clouds and filled patches, uneven sizes and densities, sometimes touching, sometimes a little noise). Every set was grouped with all 420 settings and each result scored against the real groups. The transformer (3 layers, 4 attention heads, every point a token, ~${Math.round(Object.values(FINDER.w).reduce((s, [sh]) => s + sh.reduce((a, b) => a*b, 1), 0)/1000)}k numbers) learned to predict those 420 scores from the points alone. Which model to keep was chosen on 3,000 held-out made-up sets; the 24 classic sets were used once, at the end.` : "Training on a rented GPU…";
+  if(!FRES){ tb.innerHTML = `<tr><td colspan="3">Training on a rented GPU…</td></tr>`; return; }
+  const B = FRES.bench, d0 = B["default (k30, size 1.5)"], D = FRES.bench_diffs;
+  const rows = [["The transformer", B.transformer, D["default (k30, size 1.5)"]], ["A deep net, same size, no attention", B["deep net"]], ["Self-grade (pick the setting with the best self-grade)", B["self-grade picks"]],
+    ["Playground tuner (nudge settings by self-grade)", B["playground tuner"]], ["One fixed setting, the best on average", B["best fixed setting"]], ["Asher's defaults (k 30, size 1.5)", d0],
+    ["<i>Perfect pick for every set (ceiling)</i>", B["oracle (best setting per set)"]]];
+  tb.innerHTML = rows.map(([l, v, ci], k) => `<tr${k === 0 ? ' style="font-weight:600"' : ""}><td>${l}</td><td class="num ${cls(v)}">${fmt(v)}</td><td class="num">${v - d0 >= 0 ? "+" : ""}${fmt(v - d0)}</td></tr>`).join("");
+  const dd = D["default (k30, size 1.5)"], df = D["best fixed setting"];
+  note.innerHTML = `Transformer minus defaults: ${fmt(dd[0])} (95% range ${fmt(dd[1])} to ${fmt(dd[2])}). Minus the best fixed setting: ${fmt(df[0])} (${fmt(df[1])} to ${fmt(df[2])}). Verdict by the rule set before the run: <b>${FRES.verdict === "WIN" ? "it wins" : "no clear win"}</b>. For comparison on the same 24 sets: HDBSCAN 0.548 (0.676 with its noise points assigned), Ward 0.640, GMM 0.637, k-means 0.634, all picking the number of groups themselves.`;
+  const el = document.getElementById("fgrid"), per = FRES.per_set;
+  el.innerHTML = per.map(p => `<button class="ex" type="button" data-id="b:${esc(p.name)}" data-g="${p.pick}"><div class="row" style="justify-content:space-between"><span class="nm">${esc(p.name)}</span><span class="tag ${cls(p.transformer)}">${fmt(p["default (k30, size 1.5)"])} → ${fmt(p.transformer)}</span></div><div class="trio"><canvas></canvas><canvas></canvas><canvas></canvas></div><div class="lbl"><span>real groups</span><span>defaults</span><span>transformer</span></div><span class="why">${esc(gridName(GRID[p.pick]))}</span></button>`).join("");
+  per.forEach((p, k) => setTimeout(() => { const s = byId("b:" + p.name), card = el.children[k]; if(!s || !card) return; const [c1, c2, c3] = card.querySelectorAll("canvas");
+    dots(setup(c1), s.P, i => col(s.L, i), 1.3);
+    [[c2, DEF], [c3, {...DEF, ...GRID[p.pick]}]].forEach(([cv, o]) => { const r = beanStudy(s.P, o), cc = setup(cv); blobs(cc, s.P, r.L, r.F, 70); dots(cc, s.P, i => col(r.L, i), 1.3); }); }, 60*k + 400));
+}
+
+/* ---------- continuous oval areas ---------- */
+const OKNOBS = [
+  ["size","Bean piece size (bean + oval)","Bean peaks size used to cut the data into pieces first.",.2,2,.05,.4],
+  ["width","Oval width","How fat each oval is, as a share of its length.",.1,1.2,.05,.4],
+  ["fill","Fill needed","Each slice of the oval needs this share of the points its ends' density predicts. Higher = stricter.",.05,1,.05,.3],
+  ["bend","Bend","How much an oval may curve to follow the points (0 = straight).",0,2,.1,1],
+  ["pinch","Edges (pinch limit)","The filled band may not narrow below this share of its width at the ends. 0 = off.",0,1,.05,.5],
+  ["core","Skip thin bridges (ovals only)","Points thinner than this share of their neighbourhood's density join at the end, so thin trails can't glue groups.",0,1,.05,.3],
+  ["minsize","Minimum group size","Smaller groups join their nearest bigger group.",1,40,1,5],
+];
+const ODEF = {}; OKNOBS.forEach(k => ODEF[k[0]] = k[6]);
+const METHODS = [
+  ["bean", "Bean + oval", "B+O", "bean pieces joined by local continuous ovals"],
+  ["beanpk", "Bean + oval, peak to peak", "B+O pk", "one oval straight between the pieces' peaks"],
+  ["oval", "Ovals only", "Ovals", "every point to every other point"],
+  ["beans", "Beans only", "Beans", "bean peaks at Asher's defaults (k 30, size 1.5)"],
+  ["pieces", "Beans only, piece size", "Pieces", "bean peaks at the piece size above, nothing joined"],
+  ...(FINDER ? [["beantr", "Beans only, transformer's settings", "Beans·T", "bean peaks with the settings the transformer picks"]] : []),
+];
+const mInfo = m => METHODS.find(x => x[0] === m);
+const OS = {id: "b:sipu/a1", o: {...ODEF}, modes: FINDER ? ["bean", "beans", "beantr"] : ["bean", "beans"], sel: null, R: {}, ov: null};
+const OSETS = [...SETS.filter(s => !s.rand), (() => { const [P, L] = makeZigzag(rng(5)); return {id: "z:made", name: "Zigzag band + 2 groups", type: "zig", P, L}; })(),
+  ...BENCH.filter(b => b.name.startsWith("graves/zigzag")).map(b => ({id: "b:" + b.name, name: b.name, type: "zig", P: b.P, L: b.L}))];
+const obyId = id => OSETS.find(s => s.id === id);
+const trPick = new Map();
+function trSettings(s){
+  if(!trPick.has(s.id)){ const p = FRES && FRES.per_set.find(x => "b:" + x.name === s.id);
+    trPick.set(s.id, p ? p.pick : (() => { const sc = finderScores(s.P, FINDER); return sc.indexOf(Math.max(...sc)); })()); }
+  return {...DEF, ...GRID[trPick.get(s.id)]};
+}
+function runM(s, o, m){
+  if(m === "oval") return ovalAreas(s.P, {...o, reach: 99});
+  if(m === "bean" || m === "beanpk") return beanOval(s.P, {...o, k: 30, join: m === "beanpk" ? "peaks" : "local"});
+  const so = m === "beans" ? DEF : m === "pieces" ? {...DEF, c: o.size} : trSettings(s), r = beanStudy(s.P, so); return {L: r.L, F: r.F, bean: true};
+}
+const ordered = () => METHODS.map(x => x[0]).filter(m => OS.modes.includes(m));
+function ovalPoly(g, X, pp){ g.beginPath(); pp.forEach((q, a) => a ? g.lineTo(X(q[0]), X(q[1])) : g.moveTo(X(q[0]), X(q[1]))); g.closePath(); }
+function ovCompute(){ const s = obyId(OS.id); OS.R = {}; ordered().forEach(m => OS.R[m] = runM(s, OS.o, m)); OS.ov = ovalAreas(s.P, {...OS.o, reach: 0}); if(OS.sel != null && OS.sel >= s.P.length) OS.sel = null; }
+function ovRender(){
+  const s = obyId(OS.id), ms = ordered(), m0 = ms[0], r = OS.R[m0], ov = OS.ov, c = setup(document.getElementById("omain")), {g, X} = c;
+  if(!r){ document.getElementById("oexplain").textContent = "Tick at least one method."; return; }
+  if(document.getElementById("ojoin").checked){
+    if(r.bean) blobs(c, s.P, r.L, r.F);
+    else { const pairs = m0 === "oval" ? r.tree : r.links; pairs.forEach(([i, j]) => { const v = r.oval(i, j, true); g.fillStyle = col(r.L, i); g.globalAlpha = .07; ovalPoly(g, X, v.poly); g.fill(); }); g.globalAlpha = 1; } }
+  dots(c, s.P, i => col(r.L, i));
+  if(OS.sel != null){ const i = OS.sel, nb = s.P.map((_, j) => j).filter(j => j !== i).sort((a, b) => ov.D[i][a] - ov.D[i][b]).slice(0, 30);
+    g.lineWidth = 1.3; nb.forEach(j => { const v = ov.oval(i, j, true); g.strokeStyle = v.ok ? css("--good") : v.filled ? css("--mid") : css("--bad"); g.globalAlpha = .6; ovalPoly(g, X, v.poly); g.stroke(); });
+    g.globalAlpha = 1; g.fillStyle = css("--ink"); g.beginPath(); g.arc(X(s.P[i][0]), X(s.P[i][1]), 5, 0, 6.2832); g.fill();
+    const vs = nb.map(j => ov.oval(i, j, false)), okn = vs.filter(v => v.ok).length, pin = vs.filter(v => v.filled && !v.ok).length;
+    document.getElementById("oexplain").innerHTML = `Point #${i}: of its 30 nearest points, <b style="color:var(--good)">${okn}</b> ovals are continuous, <b style="color:var(--mid)">${pin}</b> are filled but pinched, <b style="color:var(--bad)">${30 - okn - pin}</b> have an empty stretch.`; }
+  const ct = setup(document.getElementById("otruth")); dots(ct, s.P, k => col(s.L, k));
+  const K = new Set(s.L).size, G = new Set(r.L).size, A = ari(s.L, r.L); document.getElementById("otinfo").textContent = `${s.P.length} points · ${K} groups`;
+  const a = document.getElementById("oari"); a.textContent = fmt(A); a.className = "num " + cls(A);
+  document.getElementById("ogroups").textContent = `${G} / ${K}`; document.getElementById("obase").textContent = mInfo(m0)[1];
+  document.getElementById("otested").textContent = r.bean ? "–" : m0 === "oval" ? r.tree.length : (r.links.length/2 | 0);
+  const cmp = document.getElementById("ocmp"); cmp.hidden = ms.length < 2;
+  cmp.innerHTML = ms.map(m => `<div class="mini" style="cursor:default"><canvas></canvas><span class="meta">${esc(mInfo(m)[1])}</span><span class="meta"><span class="${cls(ari(s.L, OS.R[m].L))}">ARI ${fmt(ari(s.L, OS.R[m].L))}</span> · ${new Set(OS.R[m].L).size} groups</span></div>`).join("");
+  ms.forEach((m, k) => { const cc = setup(cmp.children[k].querySelector("canvas")), rr = OS.R[m]; if(rr.bean) blobs(cc, s.P, rr.L, rr.F, 70); dots(cc, s.P, i => col(rr.L, i), 1.3); });
+}
+let ogTok = 0;
+function ovGallery(){
+  const el = document.getElementById("ogrid"), tok = ++ogTok, list = OSETS, ms = ordered(), res = {}; ms.forEach(m => res[m] = []);
+  if(!ms.length){ el.innerHTML = ""; return; }
+  el.innerHTML = list.map(s => `<button class="ex" type="button" data-id="${esc(s.id)}"><div class="row" style="justify-content:space-between"><span class="nm">${esc(s.name)}</span></div><div class="pair"><canvas></canvas><canvas></canvas></div><div class="row" data-a style="gap:5px"></div></button>`).join("");
+  document.getElementById("omean").textContent = "computing…";
+  list.forEach((s, k) => setTimeout(() => { if(tok !== ogTok) return; const card = el.children[k], [c1, c2] = card.querySelectorAll("canvas"), rs = ms.map(m => runM(s, OS.o, m)), As = rs.map(r => ari(s.L, r.L));
+    dots(setup(c1), s.P, i => col(s.L, i), 1.3); dots(setup(c2), s.P, i => col(rs[0].L, i), 1.3);
+    card.querySelector("[data-a]").innerHTML = ms.map((m, q) => `<span class="tag ${cls(As[q])}">${esc(mInfo(m)[2])} ${fmt(As[q])}</span>`).join("");
+    if(s.id.startsWith("b:") && BLOBSETS.includes(s.id.slice(2))) ms.forEach((m, q) => res[m].push(As[q]));
+    if(k === list.length - 1) document.getElementById("omean").innerHTML = "mean ARI on the 24 classic clustering sets: " + ms.map(m => `${esc(mInfo(m)[1])} <b>${fmt(res[m].reduce((x, y) => x + y, 0)/res[m].length, 3)}</b>`).join(" · "); }, 40 + 30*k));
+}
+function ovFull(gallery){ ovCompute(); ovRender(); if(gallery) ovGallery(); }
+
+/* ---------- size experimenter ---------- */
+const XS = {id: "b:sipu/r15", v: .545, rule: "kth", pct: 25, m: 7, k: 30, st: 1, ms: 1, grow: false, ratio: .5, cross: false, ends: "", core: 0, cf: .8, auto: false, by: "asher", eq: false, cut: .5, eqw: "plain", eqk: "auto", eqkn: 7, ds: true};
+const XC = 40, xc = v => .2*Math.pow(40, v), xv = c => Math.log(c/.2)/Math.log(40);   // slider position <-> size (0.2 to 8)
+const XSIZES = [...Array(XC)].map((_, i) => xc(i/(XC - 1)));
+const xopt = rule => ({k: XS.k, bend: 1, stretch: XS.st, floor: .15, reach: 1, minsize: XS.ms, rule, clumpPct: XS.pct, clumpK: XS.m});
+const xkey = rule => JSON.stringify(xopt(rule)) + (XS.core ? "|core" + XS.cf : "");
+const xcoreF = () => XS.core ? XS.cf : 0;
+const xcache = new Map();
+function xsweep(s, rule){ const key = s.id + "|" + JSON.stringify(xopt(rule)); if(!xcache.has(key)){ if(xcache.size > 300) xcache.clear(); xcache.set(key, makeSweeper(s.P, xopt(rule))); } return xcache.get(key); }
+let xcurve = null, xallc = {};
+const gcache = new Map();
+function xgrowL(s, rule){ const key = s.id + "|" + xkey(rule) + "|" + XS.ratio + "|" + XS.cross + "|" + XS.ends; if(!gcache.has(key)){ if(gcache.size > 200) gcache.clear(); const sw0 = xsweep(s, rule), swc = Object.assign(c => sw0(c, xcoreF()), {D: sw0.D}); gcache.set(key, growLabels(s.P, swc, XSIZES, XS.ratio, XS.cross, XS.ends)); } return gcache.get(key); }
+const xidx = v => Math.max(0, Math.min(XC - 1, Math.round(v*(XC - 1))));
+// groups for set s at slider position v: plain bean peaks at that size, or grown up to it with the gap stop
+function xlabelsR(s, rule, v){ return XS.grow ? xgrowL(s, rule)[xidx(v)] : xsweep(s, rule)(xc(v), xcoreF()).L; }
+// "Both: let it choose" (Asher, Dec 24): make both answers, original bean peaks and the rules, and keep the one with
+// the better DBCV score (denser inside each group than across its borders). It never sees the true groups.
+const dcache = new Map();
+function xdbcv(s, L){ const key = s.id + "|" + L.join(","); if(!dcache.has(key)){ if(dcache.size > 5000) dcache.clear(); dcache.set(key, dbcvScore(xsweep(s, "kth").D, L)); } return dcache.get(key); }
+// Asher's way (default): where the two answers disagree, look at the border density, the density jump and whether
+// the pieces are different shapes; keep the answer whose joins and splits agree with that evidence more often.
+const acache = new Map();
+function xasher(s, Lo, Lr){ const key = s.id + "|" + Lo.join(",") + "|" + Lr.join(","); if(!acache.has(key)){ if(acache.size > 3000) acache.clear(); acache.set(key, shapeDensityPick(s.P, xsweep(s, "kth").D, Lo, Lr)); } return acache.get(key); }
+function xpick(s, rule, v){ const Lo = xsweep(s, "kth")(xc(v)).L, Lr = xlabelsR(s, rule, v);
+  let so, sr; if(XS.by === "dbcv"){ so = xdbcv(s, Lo); sr = xdbcv(s, Lr); } else { const q = xasher(s, Lo, Lr); so = q.sa; sr = q.sb; }
+  const rules = sr >= so; return {L: rules ? Lr : Lo, rules, so, sr, Lo, Lr}; }
+// Equilibrium (Asher, Dec 24): the groups at every size, then where each area settles, then the average (study.js)
+const eqcache = new Map();
+const xeqK = s => XS.eqk === "true" ? new Set(s.L).size : XS.eqk === "type" ? Math.max(2, Math.min(s.P.length, XS.eqkn|0)) : 0;
+function xeq(s, rule){ const key = s.id + "|" + xkey(rule) + (XS.grow ? "|grow" + XS.ratio + (XS.cross ? "x" : "") + XS.ends : "") + "|" + XS.cut + XS.eqw + "|K" + xeqK(s) + "|ds" + XS.ds;
+  if(!eqcache.has(key)){ if(eqcache.size > 200) eqcache.clear(); const Ls = XSIZES.map((z, i) => xlabelsR(s, rule, i/(XC - 1))); const e = {...equilibriumLabels(s.P, Ls, xsweep(s, rule).D, {cut: XS.cut, plain: XS.eqw === "plain", K: xeqK(s)}), Ls};
+    if(XS.ds && !xeqK(s)){ const d = densitySplit(s.P, e.L, {D: xsweep(s, rule).D, dip: .3, z: 2}); e.L0 = e.L; e.L = d.L; e.splits = d.splits; }
+    eqcache.set(key, e); }
+  return eqcache.get(key); }
+function xlabels(s, rule, v){ return XS.eq ? xeq(s, rule).L : XS.auto ? xpick(s, rule, v).L : xlabelsR(s, rule, v); }
+const xkeyG = rule => xkey(rule) + (XS.grow ? "|grow" + XS.ratio + (XS.cross ? "x" : "") + XS.ends : "") + (XS.auto ? "|auto" + XS.by : "") + (XS.eq ? "|eq" + XS.cut + XS.eqw + XS.eqk + XS.eqkn + XS.ds : "");
+function xChart(cv, ys, ys2, cur, note){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = w/3.2; cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  const L = 34, R = 10, T = 8, Bm = 22, X = v => L + v*(w - L - R), Y = a => T + (1 - a)*(h - T - Bm);
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.font = "11px " + css("--f-mono"); g.lineWidth = 1;
+  [0, .5, 1].forEach(a => { g.beginPath(); g.moveTo(L, Y(a)); g.lineTo(w - R, Y(a)); g.stroke(); g.fillText(a.toFixed(1), 4, Y(a) + 4); });
+  [.2, .5, 1, 2, 4, 8].forEach(c => { const x = X(xv(c)); g.fillText(c, x - 6, h - 6); });
+  const line = (arr, color, dash, clip) => { g.strokeStyle = color; g.setLineDash(dash); g.lineWidth = 2; g.beginPath(); arr.forEach((a, i) => { const y = Y(clip ? Math.min(1, a) : a), x = X(i/(XC - 1)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
+  if(ys2) line(ys2, css("--muted"), [4, 4], true);
+  line(ys, css("--accent"), [], false);
+  const bi = ys.indexOf(Math.max(...ys)); g.fillStyle = css("--accent"); g.beginPath(); g.arc(X(bi/(XC - 1)), Y(ys[bi]), 4, 0, 6.2832); g.fill();
+  g.strokeStyle = css("--ink"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(cur), T); g.lineTo(X(cur), h - Bm); g.stroke();
+  return bi;
+}
+// Connecting area from bean tips only (Asher): each point's bean body, plus a beam that comes out of the bean's two
+// round ends (along its long direction, tapering to nothing), never out of the long sides. Each pixel takes the
+// colour of the group whose area is strongest there.
+function tipAreas(c, P, L, F, W = 150){
+  const sz = {}; L.forEach(v => sz[v] = (sz[v]||0) + 1); const big = v => sz[v] >= Math.max(3, .02*L.length);
+  const img = new Uint8ClampedArray(W*W*4), ext = .7, cols = {};
+  const hex = h => { const m = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(m.slice(i, i + 2), 16)); };
+  for(let py=0;py<W;py++) for(let px=0;px<W;px++){
+    const x = (px + .5)/W, y = (py + .5)/W; let best = 0, bg = -1;
+    for(let j=0;j<P.length;j++){ const g = L[j]; if(g < 0 || !big(g)) continue; const f = F[j], Lh = f.al*f.R, T = f.be*f.R, dx = x - f.x, dy = y - f.y;
+      if(Math.abs(dx) > Lh*(1 + ext) + T || Math.abs(dy) > Lh*(1 + ext) + T) continue;
+      const u = dx*f.ex[0] + dy*f.ex[1], w = dx*f.ey[0] + dy*f.ey[1] - f.a*u*u, tu = Math.abs(u)/Lh, tw = Math.abs(w)/T;
+      let v = 0;
+      if(tu*tu + tw*tw <= 1) v = 1;   // inside the bean
+      else if(tu > 1 && tu < 1 + ext){ const k = (tu - 1)/ext, half = .45*(1 - k); if(tw <= half) v = .75*(1 - k); }   // out of a tip
+      if(v > best){ best = v; bg = g; } }
+    if(bg >= 0){ const cc = cols[bg] || (cols[bg] = hex(PAL[bg % PAL.length])), o = (py*W + px)*4; img[o] = cc[0]; img[o+1] = cc[1]; img[o+2] = cc[2]; img[o+3] = Math.round(70*best); }
+  }
+  const off = document.createElement("canvas"); off.width = W; off.height = W; off.getContext("2d").putImageData(new ImageData(img, W, W), 0, 0);
+  c.g.imageSmoothingEnabled = true; c.g.drawImage(off, c.pad, c.pad, c.sc, c.sc);
+}
+// outline each dense core as a bean: main direction + a gentle curve through its core points
+function coreBeans(c, P, core, L){
+  const by = new Map(); P.forEach((p, i) => { if(core[i]){ if(!by.has(L[i])) by.set(L[i], []); by.get(L[i]).push(i); } });
+  const {g, X} = c; g.strokeStyle = css("--ink"); g.lineWidth = 2;
+  for(const m of by.values()){ if(m.length < 3) continue; const k = m.length;
+    let mx = 0, my = 0; m.forEach(i => { mx += P[i][0]; my += P[i][1]; }); mx /= k; my /= k;
+    let a = 0, b = 0, d = 0; m.forEach(i => { const dx = P[i][0]-mx, dy = P[i][1]-my; a += dx*dx; b += dx*dy; d += dy*dy; });
+    const th = .5*Math.atan2(2*b, a - d), ex = [Math.cos(th), Math.sin(th)], ey = [-Math.sin(th), Math.cos(th)];
+    const U = m.map(i => (P[i][0]-mx)*ex[0] + (P[i][1]-my)*ex[1]), W = m.map(i => (P[i][0]-mx)*ey[0] + (P[i][1]-my)*ey[1]);
+    let s4 = 0, s2w = 0; U.forEach((u, q) => { s4 += u**4; s2w += u*u*W[q]; }); const bend = s4 > 0 ? s2w/s4 : 0;
+    const Lh = Math.max(...U.map(Math.abs)) + .01, T = Math.max(.012, 1.6*Math.sqrt(W.reduce((s2, w, q) => s2 + (w - bend*U[q]**2)**2, 0)/k));
+    g.beginPath(); for(let side of [1, -1]) for(let q=0;q<=24;q++){ const u = side > 0 ? -Lh + 2*Lh*q/24 : Lh - 2*Lh*q/24, w = bend*u*u + side*T*Math.sqrt(Math.max(0, 1 - (u/Lh)**2));
+      const x = mx + u*ex[0] + w*ey[0], y = my + u*ex[1] + w*ey[1]; (side > 0 && q === 0) ? g.moveTo(X(x), X(y)) : g.lineTo(X(x), X(y)); }
+    g.closePath(); g.stroke(); }
+}
+function xArea(c, P, L, F, orig, W){ const v = document.getElementById("xview").value, mode = v === "auto" ? (orig ? "tips" : "blobs") : v;
+  if(mode === "tips") tipAreas(c, P, L, F, W); else if(mode === "blobs") blobs(c, P, L, F, W); }
+function xRender(){
+  const s = byId(XS.id), c = xc(XS.v), pk = XS.auto ? xpick(s, XS.rule, XS.v) : null, useO = pk && !pk.rules, sw = xsweep(s, useO ? "kth" : XS.rule), r = {...sw(c, useO ? 0 : xcoreF())}; r.L = xlabels(s, XS.rule, XS.v); const A = ari(s.L, r.L), K = new Set(s.L).size, G = new Set(r.L).size;
+  document.getElementById("xcv").textContent = c.toFixed(2);
+  const isOrig = useO || (!XS.grow && XS.rule === "kth" && !XS.core), cc = setup(document.getElementById("xmain")); xArea(cc, s.P, r.L, r.F, isOrig, 150); dots(cc, s.P, i => col(r.L, i)); if(r.core) coreBeans(cc, s.P, r.core, r.L);
+  // side by side: original bean peaks (own k-th neighbour, no rules) vs the current rules, same size
+  const ro = xsweep(s, "kth")(c), Ao = ari(s.L, ro.L), cmp = document.getElementById("xcmp").children;
+  const rr = xsaved ? (() => { const sv = {...XS}; Object.assign(XS, xsaved); const q = {...xsweep(s, XS.rule)(c, xcoreF())}; q.L = xlabels(s, XS.rule, XS.v); Object.assign(XS, {rule: sv.rule, grow: sv.grow, cross: sv.cross, ends: sv.ends, core: sv.core}); return q; })() : pk ? {...xsweep(s, XS.rule)(c, xcoreF()), L: pk.Lr} : r;
+  [[cmp[0], ro, true], [cmp[1], rr, false]].forEach(([card, q, o]) => { const c2 = setup(card.querySelector("canvas")); xArea(c2, s.P, q.L, q.F, o, 90); dots(c2, s.P, i => col(q.L, i), 1.3);
+    const A2 = ari(s.L, q.L); card.querySelector("[data-m]").innerHTML = `<span class="${cls(A2)}">ARI ${fmt(A2)}</span> · ${new Set(q.L).size} groups` + (pk ? ` · ${XS.by === "dbcv" ? "DBCV " + fmt(o ? pk.so : pk.sr) : "fits " + Math.round(100*(o ? pk.so : pk.sr)) + "%"}${pk.rules !== o ? " · <b>trusted</b>" : ""}` : "");
+    card.style.outline = pk && pk.rules !== o ? "2px solid var(--accent)" : ""; });
+  document.getElementById("xcmpname").textContent = XS.eq ? "Equilibrium (every size)" : "With your rules";
+  const eqc = document.getElementById("xeqcard"); eqc.hidden = !XS.eq; document.getElementById("xwatch").hidden = !XS.eq; if(XS.eq) xwSetup(s);
+  if(XS.eq){ const e = xeq(s, XS.rule), st = e.stab, Kt = new Set(s.L).size; xChart(document.getElementById("xeqchart"), st, e.groups.map(g => g/Kt/3), XS.v);
+    const vi = e.valid.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    document.getElementById("xeqnote").innerHTML = vi.length ? `Sizes used: ${XSIZES[vi[0]].toFixed(2)} to ${XSIZES[vi[vi.length - 1]].toFixed(2)} (${vi.length} of ${XC}); ${e.groups.indexOf(1) >= 0 ? `everything has evened out into one group from size ${XSIZES[e.groups.indexOf(1)].toFixed(2)}` : "it never evens out into one group"}. Calmest size: ${XSIZES[st.indexOf(Math.max(...st))].toFixed(2)} (${Math.round(100*Math.max(...st))}% of neighbours not changing). The groups shown are the average over all of them, not any one size, so the size slider does nothing here.${xeqK(s) ? ` Cut into exactly ${xeqK(s)} groups (true: ${Kt}).` : ""}${e.splits ? ` Density cut ${e.splits} group${e.splits > 1 ? "s" : ""} that had two hills.` : XS.ds && !xeqK(s) ? " Density found no group with two hills." : ""}${e.raised ? ` Everything linked up at 50%, so the cut-off was raised to ${Math.round(100*e.cut)}% to keep two or more groups.` : ""}` : "No size gives 2 or more real groups, so there is nothing to average."; }
+  const Ar = ari(s.L, rr.L), xp = document.getElementById("xpick"); xp.hidden = !pk;
+  if(pk){ const same = pk.Lo.join() === pk.Lr.join(), right = same || Ar === Ao || (pk.rules ? Ar > Ao : Ao > Ar);
+    xp.innerHTML = same ? "Both give the same groups here, so there is nothing to choose." : (XS.by === "dbcv" ? `It checked both without looking at the true groups. DBCV (is each group denser inside than across its borders? −1 to 1): original <b>${fmt(pk.so)}</b>, rules <b>${fmt(pk.sr)}</b>` : `It checked both without looking at the true groups. Everywhere the two answers disagree, it looked at the border density, the density jump across the border, whether the two pieces are different shapes, and whether one blob's shape carried on out of its short end runs straight into the other blob (then it is one shape cut in two, so it should be joined). The original's joins and splits fit that evidence <b>${Math.round(100*pk.so)}%</b> of the time, the rules' <b>${Math.round(100*pk.sr)}%</b>`) + ` → it trusts <b>${pk.rules ? "the rules" : "the original"}</b>. Real scores: original ${fmt(Ao)}, rules ${fmt(Ar)} → <b class="${right ? "good" : "bad"}">${Ar === Ao ? "tie, no harm" : right ? "right call ✓" : "wrong call ✗"}</b>.`; }
+  document.getElementById("xdiff").textContent = Ar === Ao ? "same result" : `rules ${Ar > Ao ? "+" : ""}${fmt(Ar - Ao)} ARI`;
+  dots(setup(document.getElementById("xtruth")), s.P, i => col(s.L, i));
+  document.getElementById("xtinfo").textContent = `${s.P.length} points · ${K} groups`;
+  document.getElementById("xinfo").textContent = XS.rule === "clump" ? `clump spacing ${sw.clumpS.toFixed(3)}` : `scale = each point's ${XS.k}th neighbour`;
+  const a = document.getElementById("xari"); a.textContent = fmt(A); a.className = "num " + cls(A);
+  document.getElementById("xgroups").textContent = `${G} / ${K}`;
+  const reach = XS.rule === "clump" ? c*sw.clumpS : c*r.F.map(f => f.base).sort((x, y) => x - y)[r.F.length >> 1];
+  document.getElementById("xreach").textContent = (XS.rule === "clump" ? "" : "~") + reach.toFixed(3);
+  if(!xcurve || xcurve.key !== s.id + xkeyG(XS.rule)){ const sc = XSIZES.map((z, i) => xlabels(s, XS.rule, i/(XC - 1))); xcurve = {key: s.id + xkeyG(XS.rule), ari: sc.map(q => ari(s.L, q)), grp: sc.map(q => new Set(q).size/K)}; }
+  const bi = xChart(document.getElementById("xchart"), xcurve.ari, xcurve.grp.map(v => v/3), XS.v);
+  document.getElementById("xbest").textContent = `${XSIZES[bi].toFixed(2)} → ${fmt(xcurve.ari[bi])}`;
+  xAllRender();
+}
+const XALL = () => SETS.filter(s => s.id.startsWith("b:"));
+function xAllCurve(rule){ const key = xkeyG(rule); if(xallc[rule] && xallc[rule].key === key) return xallc[rule].ys;
+  const sets = XALL(), ys = XSIZES.map(() => 0); sets.forEach(s => { XSIZES.forEach((z, i) => ys[i] += ari(s.L, xlabels(s, rule, i/(XC - 1)))/sets.length); });
+  xallc[rule] = {key, ys}; return ys; }
+let xat = null;
+function xAllRender(){
+  const cv = document.getElementById("xall"), other = XS.rule === "kth" ? "clump" : "kth";
+  if(!(xallc[XS.rule] && xallc[XS.rule].key === xkeyG(XS.rule) && xallc[other] && xallc[other].key === xkeyG(other))){
+    document.getElementById("xallnote").textContent = "computing both rules on all 24 sets…"; clearTimeout(xat);
+    xat = setTimeout(() => { xAllCurve(XS.rule); xAllCurve(other); xAllRender(); }, 30); return; }
+  const ys = xallc[XS.rule].ys, ys2 = xallc[other].ys, bi = xChart(cv, ys, ys2, XS.v), b2 = ys2.indexOf(Math.max(...ys2)), cur = Math.round(XS.v*(XC - 1));
+  const nm = r => r === "kth" ? "your rule" : "clump spacing";
+  document.getElementById("xallnote").innerHTML = (XS.grow ? `<b>Growing with the gap stop at ${Math.round(XS.ratio*100)}%${XS.cross ? ", never reaching across another group" : ""}${XS.ends ? ", end to end only" + (XS.ends === "far" ? " (far-off joins)" : "") : ""}.</b> Grown all the way (size 8): ${nm(XS.rule)} ${fmt(ys[XC - 1], 3)}, ${nm(other)} ${fmt(ys2[XC - 1], 3)}. ` : "") + `Best single size for all 24 sets: <b>${nm(XS.rule)}</b> ${XSIZES[bi].toFixed(2)} → mean ARI <b>${fmt(ys[bi], 3)}</b>; ${nm(other)} ${XSIZES[b2].toFixed(2)} → ${fmt(ys2[b2], 3)}. At your size: ${fmt(ys[cur], 3)}. (Picked by looking at these sets, so it flatters a little: a size picked on made-up data instead gave 0.481 for your rule and 0.681 for clump spacing with the defaults here. For scale: HDBSCAN 0.548 / 0.676 with noise assigned, Ward 0.640.)`;
+  xGrid();
+}
+let xgt = null, xtok = 0;
+function xGrid(){ clearTimeout(xgt); xgt = setTimeout(() => {
+  const el = document.getElementById("xgrid"), sets = XALL(), c = xc(XS.v), tok = ++xtok, res = [];
+  if(el.children.length !== sets.length) el.innerHTML = sets.map(s => `<button class="mini" type="button" data-id="${esc(s.id)}"><canvas></canvas><span class="meta">${esc(s.name)}</span><span class="meta" data-m>…</span></button>`).join("");
+  const tally = {o: 0, r: 0, best: 0, right: 0, diff: 0};
+  sets.forEach((s, k) => setTimeout(() => { if(tok !== xtok) return; const pk = XS.auto ? xpick(s, XS.rule, XS.v) : null, r = {L: pk ? pk.L : xlabels(s, XS.rule, XS.v)}, A = ari(s.L, r.L), card = el.children[k];
+    let tag = ""; if(pk){ const ao = ari(s.L, pk.Lo), ar = ari(s.L, pk.Lr); tally.o += ao; tally.r += ar; tally.best += Math.max(ao, ar);
+      if(Math.abs(ao - ar) > .02){ tally.diff++; const ok = pk.rules ? ar > ao : ao > ar; tally.right += ok; tag = ` · <span class="${ok ? "good" : "bad"}">${pk.rules ? "rules" : "orig"} ${ok ? "✓" : "✗"}</span>`; } else tag = ` · ${pk.rules ? "rules" : "orig"}`; }
+    dots(setup(card.querySelector("canvas")), s.P, i => col(r.L, i), 1.2); card.querySelector("[data-m]").innerHTML = `<span class="${cls(A)}">ARI ${fmt(A)}</span> · ${new Set(r.L).size}/${new Set(s.L).size}` + tag;
+    res.push(A); if(res.length === sets.length){ const N = sets.length, m = fmt(res.reduce((x, y) => x + y, 0)/N, 3);
+      document.getElementById("xmean").innerHTML = XS.auto ? `size ${c.toFixed(2)}: it chose the better one on <b>${tally.right} of ${tally.diff}</b> sets where they differ · mean ARI chosen <b>${m}</b> (original ${fmt(tally.o/N, 3)}, rules ${fmt(tally.r/N, 3)}, best of the two ${fmt(tally.best/N, 3)})` : XS.eq ? (XS.eqk === "auto" ? `mean ARI, equilibrium over every size${XS.ds ? " + density cuts" : ""}: <b>${m}</b> · not given the number of groups, like k-means (silhouette) 0.634, GMM (BIC) 0.637, Ward (silhouette) 0.640, mean shift 0.585, spectral (eigengap) 0.505, Louvain 0.503, DBSCAN 0.447` : XS.eqk === "true" ? `mean ARI, equilibrium given each set's true number of groups: <b>${m}</b> · also given it: Ward 0.800, GMM 0.796, k-means 0.781, spectral 0.781, average linkage 0.723, single linkage 0.422` : `mean ARI, equilibrium cut into ${XS.eqkn} groups on every set: <b>${m}</b>`) : `mean ARI at size ${c.toFixed(2)}: ${m}`; } }, 8*k));
+}, 120); }
+
+
+
+/* ---------- watch Equilibrium decide (Asher, Dec 24) ---------- */
+// every size it tries, drawn with each group's bean outline and the points still changing ringed in red; then the
+// running average pick (only the sizes used so far), and at the end the pick itself
+let xw = {t: 0, key: "", timer: null};
+function xBeans(c, s, L, D){ const by = new Map(); L.forEach((g, i) => { if(!by.has(g)) by.set(g, []); by.get(g).push(i); }); const n = s.P.length;
+  for(const m of by.values()){ if(m.length < 3) continue; const sp = m.map(i => D[i].slice().sort((a, b) => a - b)[Math.min(7, n-1)]).sort((a, b) => a - b)[m.length >> 1]; drawBlobBean(c, beanOfBlob(s.P, m, sp), false); } }
+function xwSetup(s){ const e = xeq(s, XS.rule), key = s.id + "|" + xkeyG(XS.rule); if(xw.key === key) return xwDraw(); xw.key = key;
+  const strip = document.getElementById("xwstrip"); document.getElementById("xwstep").max = XC;
+  strip.innerHTML = XSIZES.map((z, i) => `<button class="mini" type="button" data-w="${i}" style="padding:5px"><canvas></canvas><span class="meta">${z.toFixed(2)}</span><span class="meta">${e.valid[i] ? "<span class=good>used</span>" : e.groups[i] <= 1 || (e.groups.indexOf(1) >= 0 && i >= e.groups.indexOf(1)) ? "evened out" : "crumbs"}</span></button>`).join("") + `<button class="mini" type="button" data-w="${XC}" style="padding:5px;outline:2px solid var(--accent)"><canvas></canvas><span class="meta"><b>the pick</b></span><span class="meta">${new Set(e.L).size} groups</span></button>`;
+  [...strip.children].forEach((b, i) => { const L = i < XC ? e.Ls[i] : e.L; dots(setup(b.querySelector("canvas")), s.P, q => col(L, q), .9); if(i < XC && !e.valid[i]) b.style.opacity = .45; });
+  xw.t = Math.min(xw.t, XC); xwDraw(); }
+function xwRunning(s, e, upto){ const T = []; for(let i=0;i<=Math.min(upto, XC - 1);i++) if(e.valid[i]) T.push(i); if(!T.length) return null;
+  return equilibriumLabels(s.P, e.Ls, xsweep(s, XS.rule).D, {cut: XS.cut, plain: XS.eqw === "plain", K: xeqK(s), only: T}).L; }
+function xwDraw(){ const s = byId(XS.id), e = xeq(s, XS.rule), t = xw.t, D = xsweep(s, XS.rule).D, K = new Set(s.L).size;
+  document.getElementById("xwstep").value = t; [...document.getElementById("xwstrip").children].forEach((b, i) => b.style.borderColor = i === t ? "var(--ink)" : "");
+  const cm = setup(document.getElementById("xwmain")), cp = setup(document.getElementById("xwpick"));
+  if(t < XC){ const L = e.Ls[t], st = e.st[t], G = new Set(L).size;
+    dots(cm, s.P, i => col(L, i)); xBeans(cm, s, L, D);
+    if(st){ const {g, X} = cm; g.strokeStyle = css("--bad"); g.lineWidth = 1.4; s.P.forEach((p, i) => { if(st[i] < .7){ g.beginPath(); g.arc(X(p[0]), X(p[1]), 4.5, 0, 6.2832); g.stroke(); } }); }
+    const why = e.valid[t] ? `<b class="good">used</b>: ${Math.round(100*e.stab[t])}% of each point's neighbours are grouped the same way at the next size down and up (red rings = points whose neighbourhood is still changing)` : G <= 1 || (e.groups.indexOf(1) >= 0 && t >= e.groups.indexOf(1)) ? `<b>skipped</b>: everything has evened out into one group` : `<b>skipped</b>: mostly crumbs (more than a quarter as many groups as points)`;
+    document.getElementById("xwtitle").textContent = `Test ${t + 1} of ${XC}: size ${XSIZES[t].toFixed(2)} · ${G} groups`;
+    document.getElementById("xwnote").innerHTML = `Size ${XSIZES[t].toFixed(2)}: ${G} groups (true ${K}), ARI here ${fmt(ari(s.L, L))}. ${why}.`;
+    const run = xwRunning(s, e, t); if(run){ dots(cp, s.P, i => col(run, i)); xBeans(cp, s, run, D); } }
+  else { dots(cm, s.P, i => col(e.L, i)); xBeans(cm, s, e.L, D); dots(cp, s.P, i => col(s.L, i));
+    const used = e.valid.filter(Boolean).length, A = ari(s.L, e.L);
+    document.getElementById("xwtitle").textContent = `The pick: ${new Set(e.L).size} groups (right: the true groups)`;
+    document.getElementById("xwnote").innerHTML = `<b>The pick.</b> Over the ${used} sizes it used, every pair of neighbouring points that was together more often than not ${xeqK(s) ? "is averaged, then cut into exactly " + xeqK(s) + " groups" : `(at least ${Math.round(100*(e.cut || XS.cut))}% of the time) is linked`}. ${e.splits ? `Then density cut ${e.splits} group${e.splits > 1 ? "s" : ""} whose density had a real valley (two hills). ` : ""}Result: ${new Set(e.L).size} groups, <span class="${cls(A)}">ARI ${fmt(A)}</span>. The best single size here would have scored ${fmt(Math.max(...e.Ls.map(L => ari(s.L, L))))} (found only by peeking).`; } }
+function xwGo(t){ xw.t = Math.max(0, Math.min(XC, t)); xwDraw(); }
+document.getElementById("xwstep").addEventListener("input", e => xwGo(+e.target.value));
+document.getElementById("xwprev").addEventListener("click", () => xwGo(xw.t - 1)); document.getElementById("xwnext").addEventListener("click", () => xwGo(xw.t + 1)); document.getElementById("xwend").addEventListener("click", () => xwGo(XC));
+document.getElementById("xwstrip").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if(b) xwGo(+b.dataset.w); });
+document.getElementById("xwplay").addEventListener("click", e => { if(xw.timer){ clearInterval(xw.timer); xw.timer = null; e.target.textContent = "Play"; return; }
+  e.target.textContent = "Pause"; if(xw.t >= XC) xwGo(0); xw.timer = setInterval(() => { if(xw.t >= XC){ clearInterval(xw.timer); xw.timer = null; e.target.textContent = "Play"; return; } xwGo(xw.t + 1); }, 380); });
+
+/* ---------- bean blobs: gravity and shape joins (Asher, Dec 24) ---------- */
+const BS = {id: "b:sipu/aggregation", mode: "grav", size: .5, rule: "kth", G: -5, jump: 3, lim: 1.2, few: 2, dens: 4.2, nnr: 0, nnway: "mutual", nnkeep: false, nndl: 1.5, wf: .5, wway: "face", odip: .1, oz: 1, t: 0};
+let bres = null, bstarted = false, bplayT = null;
+const bcache = new Map();
+function bStartL(s){ return xsweepB(s)(BS.size, 0).L; }
+const bswc = new Map();
+function xsweepB(s){ const key = s.id + "|" + BS.rule; if(!bswc.has(key)){ if(bswc.size > 60) bswc.clear(); bswc.set(key, makeSweeper(s.P, {k: 30, bend: 1, stretch: 1, floor: .15, reach: 1, minsize: 1, rule: BS.rule, clumpPct: 25, clumpK: 7})); } return bswc.get(key); }
+function bRun(s){
+  const key = [s.id, BS.mode, BS.size, BS.rule, BS.mode === "grav" ? BS.G + "|" + BS.jump + "|" + BS.few + "|" + BS.dens : BS.mode === "nn" ? BS.nnr + BS.nnway + BS.nnkeep + BS.nndl : BS.mode === "wedge" ? BS.wf + BS.wway : BS.mode === "ooze" ? BS.odip + "|" + BS.oz : BS.lim].join("|");
+  if(bcache.has(key)) return bcache.get(key); if(bcache.size > 80) bcache.clear();
+  const sw = xsweepB(s), L0 = sw(BS.size, 0).L; let r;
+  if(BS.mode === "grav"){ const g = gravityGrow(s.P, L0, {G: Math.pow(10, BS.G), jump: BS.jump, few: BS.few > 10 ? Infinity : BS.few, dens: BS.dens > 4.1 ? undefined : BS.dens, D: sw.D});
+    const flag = g.merges.map(() => false); if(g.stopJoin >= 0) flag[g.stopJoin] = true;
+    r = {frames: g.frames.map(f => ({X: f.X, L: f.L, E: f.E, join: f.join})), stop: g.stopFrame, joins: g.merges.map((m, q) => ({frame: m.frame, e: m.e, sizes: m.sizes, r0: m.r0, flag: flag[q]})), sp: g.sp, merges: g.merges}; }
+  else if(BS.mode === "ooze"){ const b = densityOoze(s.P, L0, {D: sw.D, dip: BS.odip, z: BS.oz});
+    r = {frames: b.steps.map(st => ({L: st.L, dip: st.dip, sig: st.sig, sizes: st.sizes})), stop: b.stop, joins: b.steps.slice(1).map((st, q) => ({frame: q + 1, dip: st.dip, sizes: st.sizes, flag: false}))}; }
+  else if(BS.mode === "wedge"){ const b = wedgeJoin(s.P, L0, {D: sw.D, f: BS.wf, loose: BS.wway === "loose"});
+    r = {frames: b.steps.map(st => ({L: st.L, joinsN: st.joins})), stop: b.stop, joins: b.steps.slice(1).map((st, q) => ({frame: q + 1, n: st.joins, sizes: [new Set(b.steps[q].L).size, new Set(st.L).size], flag: false}))}; }
+  else if(BS.mode === "nn"){ const b = nnBeans(s.P, {D: sw.D, reach: BS.nnr, oneway: BS.nnway === "one", keep: BS.nnkeep, dl: BS.nndl});
+    r = {frames: b.steps.map(st => ({L: st.L, joinsN: st.joins})), stop: b.stop, joins: b.steps.slice(1).map((st, q) => ({frame: q + 1, n: st.joins, sizes: [new Set(b.steps[q].L).size, new Set(st.L).size], flag: false}))}; }
+  else { const b = blobGrow(s.P, {L0, limit: BS.lim}); r = {frames: b.steps.map(st => ({L: st.L, change: st.change, thick: st.thick, dip: st.dip, sizes: st.sizes})), stop: b.stop, joins: b.steps.slice(1).map((st, q) => ({frame: q + 1, change: st.change, sizes: st.sizes, flag: st.change > BS.lim}))}; }
+  r.ari = r.frames.map(f => ari(s.L, f.L));
+  bcache.set(key, r); return r; }
+function drawBlobBean(c, bn, strong){ const {g, X} = c, pts = [], N = 40, from = bn.lo - bn.half, to = bn.hi + bn.half;
+  const at = (u, side) => { const past = Math.max(0, bn.lo - u, u - bn.hi), h = bn.half*Math.sqrt(Math.max(0, 1 - (past/bn.half)**2)), w = bn.ca*u*u + bn.cb*u + bn.cc + side*h;
+    return [bn.mx + u*bn.ex[0] + w*bn.ey[0], bn.my + u*bn.ex[1] + w*bn.ey[1]]; };
+  for(let q=0;q<=N;q++) pts.push(at(from + (to - from)*q/N, 1)); for(let q=N;q>=0;q--) pts.push(at(from + (to - from)*q/N, -1));
+  g.strokeStyle = css("--ink"); g.globalAlpha = strong ? .9 : .45; g.lineWidth = strong ? 2.2 : 1.2; g.beginPath(); pts.forEach(([x, y], q) => q ? g.lineTo(X(x), X(y)) : g.moveTo(X(x), X(y))); g.closePath(); g.stroke(); g.globalAlpha = 1; }
+function bBeans(c, s, L, hi){ const by = new Map(); L.forEach((g, i) => { if(!by.has(g)) by.set(g, []); by.get(g).push(i); }); const D = xsweepB(s).D, n = s.P.length;
+  for(const [g, m] of by){ if(m.length < 3) continue; const sp = m.map(i => D[i].slice().sort((a, b) => a - b)[Math.min(7, n-1)]).sort((a, b) => a - b)[m.length >> 1]; drawBlobBean(c, beanOfBlob(s.P, m, sp), hi && hi.has(g)); } }
+// the wedges out of each group's short ends, filled in the group's colour (Asher's drawing)
+function bWedges(c, s, L){ const by = new Map(); L.forEach((g, i) => { if(!by.has(g)) by.set(g, []); by.get(g).push(i); }); const D = xsweepB(s).D, n = s.P.length, {g, X} = c;
+  for(const [gid, m] of by){ if(m.length < 5) continue; const sp = m.map(i => D[i].slice().sort((a, b) => a - b)[Math.min(7, n-1)]).sort((a, b) => a - b)[m.length >> 1], wg = wedgeOf(beanOfBlob(s.P, m, sp), BS.wf); if(!wg) continue;
+    const bn = wg.bn, at = (u, w) => [bn.mx + u*bn.ex[0] + w*bn.ey[0], bn.my + u*bn.ex[1] + w*bn.ey[1]];
+    for(const end of [1, -1]){ const top = [], bot = [];
+      for(let t = 0; t <= 16; t++){ const past = wg.Lw*t/16, u = end > 0 ? bn.hi + past : bn.lo - past, h = bn.half*(1 - past/wg.Lw), cc = bn.ca*u*u + bn.cb*u + bn.cc; top.push(at(u, cc + h)); bot.push(at(u, cc - h)); }
+      const poly = top.concat(bot.reverse()); g.fillStyle = PAL[gid % PAL.length]; g.globalAlpha = .28; g.beginPath(); poly.forEach(([x, y], q) => q ? g.lineTo(X(x), X(y)) : g.moveTo(X(x), X(y))); g.closePath(); g.fill();
+      g.globalAlpha = .7; g.strokeStyle = PAL[gid % PAL.length]; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1; } } }
+// density map: smoothed density of each group over the plane, coloured by whichever group is densest there
+function bOozeMap(c, s, L){ const W = 90, n = s.P.length, D = xsweepB(s).D, h = D.map(r => r.slice().sort((a, b) => a - b)[Math.min(7, n-1)]).sort((a, b) => a - b)[n >> 1];
+  const img = new ImageData(W, W), K = Math.max(...L) + 1, dens = new Float64Array(W*W), who = new Int32Array(W*W), per = new Float64Array(K);
+  for(let y=0;y<W;y++) for(let x=0;x<W;x++){ const px = (x + .5)/W, py = (y + .5)/W; per.fill(0);
+    for(let i=0;i<n;i++){ const dx = (s.P[i][0] - px)/h, dy = (s.P[i][1] - py)/h, d2 = dx*dx + dy*dy; if(d2 < 16) per[L[i]] += Math.exp(-.5*d2); }
+    let b = 0, t = 0; for(let g=0;g<K;g++){ t += per[g]; if(per[g] > per[b]) b = g; } dens[y*W + x] = t; who[y*W + x] = b; }
+  const mx = Math.max(...dens), hex = c2 => [parseInt(c2.slice(1, 3), 16), parseInt(c2.slice(3, 5), 16), parseInt(c2.slice(5, 7), 16)];
+  for(let q=0;q<W*W;q++){ const [r, g, b] = hex(PAL[who[q] % PAL.length]), a = Math.min(1, dens[q]/mx); img.data[4*q] = r; img.data[4*q+1] = g; img.data[4*q+2] = b; img.data[4*q+3] = Math.round(200*Math.pow(a, .6)); }
+  const off = document.createElement("canvas"); off.width = W; off.height = W; off.getContext("2d").putImageData(img, 0, 0); c.g.imageSmoothingEnabled = true; c.g.drawImage(off, c.pad, c.pad, c.sc, c.sc); }
+function bChart(cv, r, cur){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = w/3.2; cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  const L = 34, R = 10, T = 8, Bm = 18, N = Math.max(1, r.frames.length - 1), X = t => L + t/N*(w - L - R), Y = a => T + (1 - a)*(h - T - Bm);
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.font = "11px " + css("--f-mono"); g.lineWidth = 1;
+  [0, .5, 1].forEach(a => { g.beginPath(); g.moveTo(L, Y(a)); g.lineTo(w - R, Y(a)); g.stroke(); g.fillText(a.toFixed(1), 4, Y(a) + 4); });
+  g.fillText("step " + N, w - R - 48, h - 4);
+  // bars: each join's energy (gravity, shown on a log scale against the biggest) or shape change
+  const vals = r.joins.map(j => BS.mode === "grav" ? j.e : (BS.mode === "nn" || BS.mode === "wedge") ? j.n : BS.mode === "ooze" ? j.dip : j.change), top = Math.max(...vals.filter(v => v > 0), 1e-12), lo = Math.max(top/1e4, Math.min(...vals.filter(v => v > 0), top));
+  const bh = v => BS.mode === "ooze" ? Math.max(.02, v) : (BS.mode === "nn" || BS.mode === "wedge") ? v/top : BS.mode === "grav" ? (v <= 0 ? .02 : Math.max(.02, 1 - Math.log(top/v)/Math.log(top/lo + 1e-12 + 1))) : Math.min(1, (v - 1)/1.5);
+  r.joins.forEach(j => { const v = BS.mode === "grav" ? j.e : (BS.mode === "nn" || BS.mode === "wedge") ? j.n : BS.mode === "ooze" ? j.dip : j.change, x = X(j.frame); g.fillStyle = j.flag ? css("--bad") : css("--accent"); g.globalAlpha = .55; g.fillRect(x - 2, Y(bh(v)), 4, Y(0) - Y(bh(v))); g.globalAlpha = 1; });
+  if(BS.mode === "nn" || BS.mode === "wedge" || BS.mode === "ooze"){} else if(BS.mode === "shape"){ g.strokeStyle = css("--bad"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(L, Y(bh(BS.lim))); g.lineTo(w - R, Y(bh(BS.lim))); g.stroke(); g.setLineDash([]); }
+  else { const E = r.frames.map(f => f.E), em = Math.max(...E, 1e-12); g.strokeStyle = css("--muted"); g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); E.forEach((e, t) => t ? g.lineTo(X(t), Y(e/em)) : g.moveTo(X(t), Y(e/em))); g.stroke(); g.setLineDash([]); }
+  g.strokeStyle = css("--good"); g.lineWidth = 2; g.beginPath(); r.ari.forEach((a, t) => t ? g.lineTo(X(t), Y(a)) : g.moveTo(X(t), Y(a))); g.stroke();
+  g.strokeStyle = css("--bad"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(r.stop), T); g.lineTo(X(r.stop), h - Bm); g.stroke();
+  g.strokeStyle = css("--ink"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(cur), T); g.lineTo(X(cur), h - Bm); g.stroke(); }
+function bInit(){ if(bstarted) return; bstarted = true;
+  const sel = document.getElementById("bdata"); sel.innerHTML = TYPES.map(([t,l]) => { const xs = SETS.filter(s => s.type === t && !s.rand); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  sel.value = BS.id; sel.addEventListener("change", () => { BS.id = sel.value; bCompute(); });
+  document.getElementById("bmode").addEventListener("click", e => { const b = e.target.closest("[data-b]"); if(!b) return; BS.mode = b.dataset.b;
+    document.querySelectorAll("#bmode [data-b]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.b === BS.mode)));
+    document.getElementById("bgravsect").hidden = BS.mode !== "grav"; document.getElementById("bshapesect").hidden = BS.mode !== "shape"; document.getElementById("bnnsect").hidden = BS.mode !== "nn"; document.getElementById("bwedgesect").hidden = BS.mode !== "wedge"; document.getElementById("boozesect").hidden = BS.mode !== "ooze"; bCompute(); });
+  const live = (id, key, show, conv) => { const el = document.getElementById(id); el.addEventListener("input", () => document.getElementById(id + "v").textContent = show(+el.value)); el.addEventListener("change", () => { BS[key] = conv ? conv(+el.value) : +el.value; bCompute(); }); };
+  live("bsize", "size", v => v.toFixed(2)); live("bG", "G", v => Math.pow(10, v).toExponential(1).replace("e-", "e-")); live("bjump", "jump", v => v + "×"); live("blim", "lim", v => v.toFixed(2)); live("bwf", "wf", v => v.toFixed(2)); live("bodip", "odip", v => Math.round(100*v) + "%"); live("boz", "oz", v => v.toFixed(1) + " sd"); document.getElementById("bwway").addEventListener("change", e => { BS.wway = e.target.value; bCompute(); });
+  live("bdens", "dens", v => v > 4.1 ? "off" : v.toFixed(1) + "×"); live("bnnr", "nnr", v => v.toFixed(2)); live("bnndl", "nndl", v => v.toFixed(1) + "×");
+  document.getElementById("bnnway").addEventListener("change", e => { BS.nnway = e.target.value; bCompute(); }); document.getElementById("bnnkeep").addEventListener("change", e => { BS.nnkeep = e.target.checked; bCompute(); });
+  live("bfew", "few", v => v > 10 ? "any number of groups" : v + (v === 1 ? " group" : " groups or fewer"));
+  document.getElementById("brule").addEventListener("change", e => { BS.rule = e.target.value; bCompute(); });
+  const st = document.getElementById("bstep"); st.addEventListener("input", () => { BS.t = +st.value; bDraw(); });
+  const go = t => { if(!bres) return; BS.t = Math.max(0, Math.min(bres.frames.length - 1, t)); st.value = BS.t; bDraw(); };
+  document.getElementById("bprev").addEventListener("click", () => go(BS.t - 1)); document.getElementById("bnext").addEventListener("click", () => go(BS.t + 1));
+  document.getElementById("bgostop").addEventListener("click", () => go(bres.stop));
+  document.getElementById("bplay").addEventListener("click", e => { if(bplayT){ clearInterval(bplayT); bplayT = null; e.target.textContent = "Play"; return; }
+    e.target.textContent = "Pause"; if(BS.t >= bres.frames.length - 1) go(0); bplayT = setInterval(() => { if(BS.t >= bres.frames.length - 1){ clearInterval(bplayT); bplayT = null; e.target.textContent = "Play"; return; } go(BS.t + 1); }, BS.mode === "grav" ? 50 : 500); });
+  document.getElementById("bchart").addEventListener("click", e => { const cv = e.currentTarget, rc = cv.getBoundingClientRect(), v = Math.max(0, Math.min(1, (e.clientX - rc.left - 34)/(rc.width - 44))); go(Math.round(v*(bres.frames.length - 1))); });
+  document.getElementById("bjoins").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if(b) go(+b.dataset.f); });
+  document.getElementById("bgrid").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if(!b) return; BS.id = b.dataset.id; document.getElementById("bdata").value = BS.id; bCompute(); document.getElementById("tab-blobs").scrollIntoView({behavior: "smooth"}); }); }
+function bCompute(){ const s = byId(BS.id); bres = bRun(s); BS.t = bres.stop; const st = document.getElementById("bstep"); st.max = bres.frames.length - 1; st.value = BS.t;
+  document.getElementById("bstartnote").textContent = BS.mode === "nn" ? `Nearest neighbour starts from its own chains instead: ${new Set(bres.frames[0].L).size} of them (ARI ${fmt(bres.ari[0])}).` : `The original climb at size ${BS.size.toFixed(2)} gives ${new Set(bres.frames[0].L).size} groups to start from (ARI ${fmt(bres.ari[0])}).`;
+  dots(setup(document.getElementById("btruth")), s.P, i => col(s.L, i)); document.getElementById("btinfo").textContent = `${s.P.length} points · ${new Set(s.L).size} groups`;
+  const fl = bres.joins.filter(j => j.flag), K = new Set(s.L).size;
+  document.getElementById("bmaintitle").textContent = BS.mode === "grav" ? "The bodies moving" : BS.mode === "nn" ? "Neighbourhoods as beans" : BS.mode === "wedge" ? "Groups with their short-end wedges" : BS.mode === "ooze" ? "Density map: each group oozing through its area" : "Each group as one bean";
+  document.getElementById("bcharttitle").textContent = BS.mode === "grav" ? "Energy at every step" : (BS.mode === "nn" || BS.mode === "wedge") ? "Joins at every round" : BS.mode === "ooze" ? "Valley depth of every join" : "Shape change at every round";
+  document.getElementById("bchartnote").innerHTML = ((BS.mode === "nn" || BS.mode === "wedge") ? `bars: how many joins each round` : BS.mode === "ooze" ? `bars: the deepest valley in each joined group (0 = one smooth hill)` : BS.mode === "grav" ? `bars: each join's energy (log scale; <span class="bad">red</span> = the massive jump) · <span style="color:var(--muted)">┅</span> energy in play` : `bars: each round's shape change (<span class="bad">red</span> = shape changed; dashed = your limit)`) + ` · <span class="good">━</span> real score · <span class="bad">│</span> stop`;
+  const bi = bres.ari.indexOf(Math.max(...bres.ari));
+  document.getElementById("bstop").innerHTML = `step ${bres.stop} · <span class="${cls(bres.ari[bres.stop])}">${fmt(bres.ari[bres.stop])}</span>`;
+  document.getElementById("bbest").textContent = `step ${bi} · ${fmt(bres.ari[bi])}`;
+  const jl = document.getElementById("bjoins"), J = bres.joins.slice(0, 60);
+  jl.innerHTML = J.map(j => `<button class="mini" type="button" data-f="${j.frame}" style="${j.flag ? "outline:2px solid var(--bad)" : ""}"><canvas></canvas><span class="meta">${BS.mode === "ooze" ? "valley " + Math.round(100*j.dip) + "%" : (BS.mode === "nn" || BS.mode === "wedge") ? "round " + j.frame + ": " + j.n + " joins" : BS.mode === "grav" ? "energy " + (j.e < .01 ? j.e.toExponential(1) : fmt(j.e)) : "change " + fmt(j.change)}</span><span class="meta">${(BS.mode === "nn" || BS.mode === "wedge") ? j.sizes[0] + " → " + j.sizes[1] + " groups" : j.sizes[0] + " + " + j.sizes[1] + " pts"}${j.flag ? ` · <b class="bad">${BS.mode === "grav" ? "jump" : "shape change"}</b>` : ""}</span></button>`).join("") + (bres.joins.length > 60 ? `<p class="note">+ ${bres.joins.length - 60} more</p>` : "");
+  J.forEach((j, q) => { const L = bres.frames[j.frame].L; dots(setup(jl.children[q].querySelector("canvas")), s.P, i => col(L, i), 1.1); });
+  bDraw(); bGrid(); }
+function bDraw(){ const s = byId(BS.id), r = bres, t = BS.t, f = r.frames[t], K = new Set(s.L).size, G = new Set(f.L).size;
+  const cm = setup(document.getElementById("bmain"));
+  if(BS.mode === "grav"){ dots(cm, f.X, i => col(f.L, i)); }
+  else if(BS.mode === "ooze"){ bOozeMap(cm, s, f.L); dots(cm, s.P, i => col(f.L, i), 1.6); bBeans(cm, s, f.L, null); }
+  else if(BS.mode === "wedge"){ bWedges(cm, s, f.L); dots(cm, s.P, i => col(f.L, i)); bBeans(cm, s, f.L, null); }
+  else { dots(cm, s.P, i => col(f.L, i)); let hi = null; if(t > 0){ const prev = r.frames[t - 1].L, seen = new Map(); f.L.forEach((g, i) => { if(!seen.has(g)) seen.set(g, new Set()); seen.get(g).add(prev[i]); }); hi = new Set([...seen].filter(([g, ps]) => ps.size > 1).map(([g]) => g)); } bBeans(cm, s, f.L, hi); }
+  dots(setup(document.getElementById("borig")), s.P, i => col(f.L, i));
+  const a = document.getElementById("bari"); a.textContent = fmt(r.ari[t]); a.className = "num " + cls(r.ari[t]); document.getElementById("bgroups").textContent = `${G} / ${K}`;
+  document.getElementById("binfo").textContent = `step ${t} of ${r.frames.length - 1}`;
+  let note = `Step ${t}: ${G} groups.`;
+  if(BS.mode === "grav"){ const jn = f.join; const before = r.merges.filter(m => m.frame < t).reduce((x, m) => Math.max(x, m.e), 0);
+    if(jn) note += ` Joined a group of ${jn.sizes[0]} points with one of ${jn.sizes[1]} (they started ${fmt(jn.r0, 3)} apart). Energy ${jn.e < .01 ? jn.e.toExponential(2) : fmt(jn.e, 3)}${before > 0 ? ` = ${fmt(jn.e/before, 1)}× the biggest join before` : ""}.`;
+    else note += t === 0 ? " The groups of the original climb, before any pull." : ` Moving (energy in play ${f.E < .01 ? f.E.toExponential(2) : fmt(f.E, 3)}).`; }
+  else if(BS.mode === "ooze") note += t === 0 ? " The groups of the original climb, with their density map." : ` Joined ${f.sizes[0]} + ${f.sizes[1]} points: the joined group's density profile ${f.dip > 0 ? `has a valley ${Math.round(100*f.dip)}% deep, inside the wobble (${Math.round(100*f.sig)}%) or under your limit, so it settles` : "is one smooth hill"}.`;
+  else if(BS.mode === "wedge") note += t === 0 ? " The groups of the original climb, each with a wedge out of its two short ends." : ` Round ${t}: ${f.joinsN} pairs of groups whose wedges met joined.`;
+  else if(BS.mode === "nn") note += t === 0 ? " Every point linked to its closest neighbour" + (BS.nnkeep ? " (only neighbours of similar density, along its direction)" : "") + ": these chains are the first neighbourhoods." : ` Round ${t}: ${f.joinsN} pairs of neighbourhoods whose beans reach each other joined.`;
+  else if(t > 0) note += ` Joined ${f.sizes[0]} + ${f.sizes[1]} points: shape change ${fmt(f.change)} (thickness ×${fmt(f.thick)}, waist ${Math.round(100*f.dip)}%)${f.change > BS.lim ? ` <b class="bad">shape changed</b>` : " → same shape"}.`;
+  else note += " The groups of the original climb, each drawn as one bean.";
+  if(t === r.stop) note += ` <b>This is where it stops${r.stop < r.frames.length - 1 ? ((BS.mode === "nn" || BS.mode === "wedge" || BS.mode === "ooze") ? "" : BS.mode === "grav" ? `: the next join is a massive energy jump${BS.few <= 10 ? ` down to ${BS.few} group${BS.few === 1 ? "" : "s"} or fewer` : ""}` : ": the next join changes the shape") : BS.mode === "nn" ? ": no beans reach each other any more" : BS.mode === "wedge" ? ": no wedges meet any more" : BS.mode === "ooze" ? ": every remaining join would leave a real valley (two hills)" : BS.mode === "grav" ? (G > 1 ? ": everything has settled (every pull is weaker than the friction)" : ": everything has joined") : ": nothing left to join"}.</b>`;
+  document.getElementById("bstepnote").innerHTML = note; bChart(document.getElementById("bchart"), r, t); }
+let bgt = null, btok = 0;
+function bGrid(){ clearTimeout(bgt); bgt = setTimeout(() => { const el = document.getElementById("bgrid"), sets = XALL(), tok = ++btok, res = [], res0 = [];
+  if(el.children.length !== sets.length) el.innerHTML = sets.map(s => `<button class="mini" type="button" data-id="${esc(s.id)}"><canvas></canvas><span class="meta">${esc(s.name)}</span><span class="meta" data-m>…</span></button>`).join("");
+  document.getElementById("bmean").textContent = "computing…";
+  sets.forEach((s, k) => setTimeout(() => { if(tok !== btok) return; const r = bRun(s), L = r.frames[r.stop].L, A = r.ari[r.stop], card = el.children[k];
+    dots(setup(card.querySelector("canvas")), s.P, i => col(L, i), 1.2); card.querySelector("[data-m]").innerHTML = `<span class="${cls(A)}">ARI ${fmt(A)}</span> · ${new Set(L).size}/${new Set(s.L).size} · start ${fmt(r.ari[0])}`;
+    res.push(A); res0.push(r.ari[0]); if(res.length === sets.length){ const m = v => fmt(v.reduce((x, y) => x + y, 0)/v.length, 3);
+      document.getElementById("bmean").innerHTML = `mean ARI where it stops <b>${m(res)}</b> · ${BS.mode === "nn" ? "the first nearest-neighbour chains" : "the starting climb"} alone ${m(res0)} · for scale: Ward 0.640, HDBSCAN 0.548 / 0.676 with noise assigned`; } }, 15*k)); }, 150); }
+
+/* ---------- examples ---------- */
+const NOTES = {
+  "g:blobs": "Round, well-separated groups: every bean stays inside its group, one peak each.",
+  "g:stretched": "Long thin groups: the beans stretch along each group, so the groups stay apart.",
+  "g:uneven": "Different sizes and densities: bean size follows local spacing, so the small dense groups keep their own peaks.",
+  "b:fcps/twodiamonds": "Two dense patches touching at a point: the neck is thin enough that the peaks stay separate.",
+  "b:graves/dense": "A tight group next to a sparse one: bean size follows the local spacing, so both stay whole.",
+  "b:sipu/flame": "A big group with a smaller one pressed against it: a density dip between them keeps them apart.",
+  "b:wut/mk1": "Three soft groups with gaps between: easy for it.",
+  "b:wut/trajectories": "Four groups, some stretched: the beans line up along each one.",
+  "b:sipu/r15": "Fifteen small groups, eight packed in the middle: at size 1.5 the beans reach across the gaps and it all becomes one group. Smaller beans split them.",
+  "b:sipu/a1": "Twenty groups close together: the beans bridge neighbouring groups and everything melts into two.",
+  "b:sipu/d31": "Thirty-one groups packed side by side: the beans reach across every gap.",
+  "b:sipu/s1": "Fifteen groups of different spreads: the default size merges them into three.",
+  "b:sipu/aggregation": "Seven groups, some joined by thin bridges of points: the beans cross the bridges, giving two groups.",
+  "b:other/hdbscan": "Groups of different densities plus scattered noise: the noise makes the beans in sparse places huge.",
+  "b:wut/x2": "Three groups of very different density: the sparse group's big beans swallow the dense ones.",
+  "b:fcps/wingnut": "Two patches that get denser toward the corners where they meet: the split lands in the wrong place.",
+};
+const EXWORK = ["g:blobs","g:stretched","g:uneven","b:fcps/twodiamonds","b:graves/dense","b:sipu/flame","b:wut/mk1","b:wut/trajectories"];
+const EXBREAK = ["b:sipu/r15","b:sipu/a1","b:sipu/d31","b:sipu/s1","b:sipu/aggregation","b:other/hdbscan","b:wut/x2","b:fcps/wingnut"];
+let exMode = "work";
+function examples(){
+  document.getElementById("exfilter").innerHTML = [["work","Where it works"],["break","Where it breaks"]].map(([m,l]) => `<button class="step" type="button" data-x="${m}" aria-pressed="${m === exMode}">${l}</button>`).join("");
+  const ids = exMode === "work" ? EXWORK : EXBREAK, el = document.getElementById("exgrid");
+  el.innerHTML = ids.map(id => { const s = byId(id); return `<button class="ex" type="button" data-id="${esc(id)}"><div class="row" style="justify-content:space-between"><span class="nm">${esc(s.name)}</span><span class="tag" data-a>…</span></div><div class="pair"><canvas></canvas><canvas></canvas></div><span class="why">${esc(NOTES[id] || "")}</span></button>`; }).join("");
+  ids.forEach((id, k) => setTimeout(() => { const s = byId(id), r = beanStudy(s.P, DEF), card = el.children[k]; if(!card) return; const [c1, c2] = card.querySelectorAll("canvas");
+    dots(setup(c1), s.P, i => col(s.L, i), 1.4); const cc = setup(c2); blobs(cc, s.P, r.L, r.F, 80); dots(cc, s.P, i => col(r.L, i), 1.4);
+    const A = ari(s.L, r.L), t = card.querySelector("[data-a]"); t.textContent = `ARI ${fmt(A)}`; t.className = "tag " + cls(A); }, 40*k));
+}
+function numTable(){
+  const B = FRES && FRES.bench, rows = [["Bean pieces + trained combine transformer", .778, 1], ...(B ? [["Bean peaks, settings picked by the transformer", B.transformer, 1]] : []),
+    ["HDBSCAN (noise points given to the nearest group)", .676], ["Ward (silhouette picks the count)", .640], ["GMM (BIC picks the count)", .637], ["k-means (silhouette picks the count)", .634],
+    ["Pull peaks (auto)", .615], ["Mean shift", .585], ["HDBSCAN (as is)", .548], ["Adaptive DBSCAN", .458], ["DBSCAN (fixed radius)", .447],
+    ...(B ? [["Bean peaks, self-tuned", B["playground tuner"], 1], ["Bean peaks, default settings", B["default (k30, size 1.5)"], 1]] : [])].sort((a, b) => b[1] - a[1]);
+  document.querySelector("#numtbl tbody").innerHTML = rows.map(([l, v, b]) => `<tr${b ? ' style="font-weight:600"' : ""}><td>${esc(l)}</td><td class="num">${fmt(v, 3)}</td></tr>`).join("");
+}
+function typeTable(){
+  const res = {}; let i = 0; const list = SETS.filter(s => !s.rand);
+  const step = () => { if(i < list.length){ const s = list[i]; (res[s.type] = res[s.type] || []).push(ari(s.L, beanStudy(s.P, DEF).L)); i++; setTimeout(step, 0); return; }
+    const m = a => a.reduce((x,y) => x+y, 0)/a.length, rows = TYPES.filter(([t]) => res[t]).map(([t,l]) => [l, res[t]]), test = Object.entries(res).filter(([t]) => t !== "madeup").flatMap(([,v]) => v);
+    rows.push(["All 24 classic sets", test]);
+    document.querySelector("#typetbl tbody").innerHTML = rows.map(([l,v]) => `<tr${l.startsWith("All") ? ' style="font-weight:600"' : ""}><td>${esc(l)}</td><td class="num">${v.length}</td><td class="num ${cls(m(v))}">${fmt(m(v))}</td></tr>`).join(""); };
+  step();
+}
+
+/* ---------- wiring ---------- */
+document.getElementById("shape").innerHTML = knobHTML(KNOBS.shape) + `<label class="sl"><span class="top"><span>Size rule</span></span><select id="k-rule"><option value="kth">distance to the kth neighbour (Asher's)</option><option value="mean">average distance to the k neighbours</option></select><small>What "size 1" means for each bean.</small></label>`;
+document.getElementById("peaks").innerHTML = `<label class="sl"><span class="top"><span>Density</span></span><select id="k-dens"><option value="count">count the beans covering a point (Asher's)</option><option value="soft">soft count (near a bean's centre counts more)</option></select></label>` + knobHTML(KNOBS.peaks);
+document.getElementById("steps").innerHTML = STEPS.map(([l], k) => `<button class="step" type="button" data-s="${k}">${k + 1} · ${l}</button>`).join("");
+const sel = document.getElementById("data");
+sel.innerHTML = TYPES.map(([t,l]) => { const xs = SETS.filter(s => s.type === t); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+sel.value = S.id;
+sel.addEventListener("change", () => { S.id = sel.value; S.sel = null; full(); });
+document.getElementById("newrand").addEventListener("click", () => { const s = byId(S.id); const [P, L] = makeBlobs(rng((Math.random()*1e9)|0)); s.P = P; s.L = L; S.sel = null; full(); });
+[...KNOBS.shape, ...KNOBS.peaks].forEach(([id]) => { const el = document.getElementById("k-" + id); el.addEventListener("input", () => { document.getElementById("v-" + id).textContent = el.value; }); el.addEventListener("change", () => { readKnobs(); full(); }); });
+["k-rule","k-dens"].forEach(id => document.getElementById(id).addEventListener("change", () => { readKnobs(); full(); }));
+document.getElementById("reset").addEventListener("click", () => { S.o = {...DEF}; setKnobs(DEF); full(); });
+["vblobs","vbeans","vpeaks"].forEach(id => document.getElementById(id).addEventListener("change", render));
+document.getElementById("steps").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if(!b) return; S.step = +b.dataset.s; render(); });
+document.getElementById("main").addEventListener("click", e => { const s = byId(S.id), cv = e.currentTarget, rc = cv.getBoundingClientRect(), pad = 6, sc = rc.width - 2*pad, x = (e.clientX - rc.left - pad)/sc, y = (e.clientY - rc.top - pad)/sc;
+  let b = 0, bd = Infinity; s.P.forEach((p,i) => { const d = (p[0]-x)**2 + (p[1]-y)**2; if(d < bd){ bd = d; b = i; } }); S.sel = b; climb(); render(); });
+document.getElementById("strip").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if(!b) return; S.o.c = +b.dataset.c; setKnobs(S.o); full(); document.getElementById("walk").scrollIntoView({behavior: "smooth"}); });
+document.getElementById("exfilter").addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(!b) return; exMode = b.dataset.x; examples(); });
+document.getElementById("exgrid").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if(!b) return; S.id = b.dataset.id; sel.value = S.id; S.sel = null; S.o = {...DEF}; setKnobs(DEF); full(); document.getElementById("walk").scrollIntoView({behavior: "smooth"}); });
+let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => !document.getElementById("tab-oval").hidden ? ovRender() : !document.getElementById("tab-size").hidden ? xRender() : render(), 150); });
+document.getElementById("pickbtn").addEventListener("click", pickSettings);
+document.getElementById("fgrid").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if(!b) return; S.id = b.dataset.id; sel.value = S.id; S.sel = null; applyGrid(GRID[+b.dataset.g]);
+  document.getElementById("pickout").textContent = `Showing the transformer's pick for ${byId(S.id).name}.`; document.getElementById("walk").scrollIntoView({behavior: "smooth"}); });
+document.getElementById("oknobs").innerHTML = knobHTML(OKNOBS.map(k => ["o" + k[0], ...k.slice(1)]));
+const osel = document.getElementById("odata");
+osel.innerHTML = [...TYPES, ["zig", "Zigzags (one shape that keeps turning)"]].map(([t, l]) => { const xs = OSETS.filter(s => s.type === t); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+osel.value = OS.id;
+const oread = () => { OKNOBS.forEach(([id]) => OS.o[id] = +document.getElementById("k-o" + id).value); };
+const oset = o => OKNOBS.forEach(([id]) => { document.getElementById("k-o" + id).value = o[id]; document.getElementById("v-o" + id).textContent = o[id]; });
+let ogt = null;
+OKNOBS.forEach(([id]) => { const el = document.getElementById("k-o" + id); el.addEventListener("input", () => { document.getElementById("v-o" + id).textContent = el.value; });
+  el.addEventListener("change", () => { oread(); ovFull(false); clearTimeout(ogt); ogt = setTimeout(ovGallery, 400); }); });
+osel.addEventListener("change", () => { OS.id = osel.value; OS.sel = null; ovFull(false); });
+document.getElementById("omodes").innerHTML = METHODS.map(([m, l, , d]) => `<label class="chk"><input type="checkbox" data-m="${m}" ${OS.modes.includes(m) ? "checked" : ""}><span><b>${esc(l)}</b><br><span class="note">${esc(d)}</span></span></label>`).join("");
+document.getElementById("omodes").addEventListener("change", () => { OS.modes = [...document.querySelectorAll("#omodes input:checked")].map(x => x.dataset.m); ovFull(true); });
+document.getElementById("ojoin").addEventListener("change", ovRender);
+document.getElementById("oreset").addEventListener("click", () => { OS.o = {...ODEF}; oset(ODEF); ovFull(true); });
+document.getElementById("omain").addEventListener("click", e => { const s = obyId(OS.id), rc = e.currentTarget.getBoundingClientRect(), pad = 6, sc = rc.width - 2*pad, x = (e.clientX - rc.left - pad)/sc, y = (e.clientY - rc.top - pad)/sc;
+  let b = 0, bd = Infinity; s.P.forEach((p, i) => { const d = (p[0]-x)**2 + (p[1]-y)**2; if(d < bd){ bd = d; b = i; } }); OS.sel = b; ovRender(); });
+document.getElementById("ogrid").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if(!b) return; OS.id = b.dataset.id; osel.value = OS.id; OS.sel = null; ovFull(false); document.getElementById("ovals").scrollIntoView({behavior: "smooth"}); });
+let ovStarted = false;
+function showTab(name){ document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  ["bean", "oval", "size", "blobs"].forEach(t => document.getElementById("tab-" + t).hidden = name !== t);
+  if(name === "blobs"){ bInit(); bCompute(); } else if(name === "oval"){ if(!ovStarted){ ovStarted = true; ovFull(true); } else ovRender(); } else if(name === "size") xRender(); else render();
+  try{ history.replaceState(null, "", name === "bean" ? location.pathname : "#" + name); }catch(e){} }
+const xsel = document.getElementById("xdata");
+xsel.innerHTML = TYPES.map(([t,l]) => { const xs = SETS.filter(s => s.type === t && !s.rand); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+xsel.value = XS.id; xsel.addEventListener("change", () => { XS.id = xsel.value; xRender(); });
+let xraf = 0; document.getElementById("xc").addEventListener("input", e => { XS.v = +e.target.value; cancelAnimationFrame(xraf); xraf = requestAnimationFrame(xRender); });
+document.getElementById("xrule").addEventListener("change", e => { XS.rule = e.target.value; document.getElementById("xclump").hidden = XS.rule !== "clump"; xRender(); });
+// Original vs with rules: original = plain bean peaks at the slider size (own k-th neighbour, no gap stop, no
+// reach-across check); switching back restores whatever rule settings were on
+let xsaved = null;
+function xSetMode(m){
+  document.querySelectorAll("#xmode [data-x]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.x === m)));
+  const lock = m === "orig", note = document.getElementById("xmodenote"); XS.auto = m === "auto"; XS.eq = m === "eq"; document.getElementById("xbybox").hidden = !XS.auto; document.getElementById("xcutbox").hidden = !XS.eq; document.getElementById("xeqwbox").hidden = !XS.eq; document.getElementById("xeqkbox").hidden = !XS.eq; document.getElementById("xdsbox").hidden = !XS.eq;
+  document.getElementById("xsizebox").style.opacity = XS.eq ? .45 : 1;
+  if(lock && !xsaved){ xsaved = {rule: XS.rule, grow: XS.grow, cross: XS.cross, ends: XS.ends, core: XS.core}; XS.rule = "kth"; XS.grow = false; XS.cross = false; XS.ends = ""; XS.core = 0; }
+  if(!lock && xsaved){ Object.assign(XS, xsaved); xsaved = null; }
+  document.getElementById("xrule").value = XS.rule; document.getElementById("xgrow").checked = XS.grow; document.getElementById("xcross").checked = XS.cross; document.getElementById("xends").value = XS.ends; document.getElementById("xcore").value = String(XS.core); document.getElementById("xcfbox").hidden = !XS.core;
+  document.getElementById("xclump").hidden = XS.rule !== "clump";
+  ["xrulebox", "xgrowsect", "xclump", "xcoresect"].forEach(id => { const el = document.getElementById(id); el.style.opacity = lock ? .45 : 1; el.querySelectorAll("input,select").forEach(x => x.disabled = lock); });
+  note.textContent = lock ? "Original: plain bean peaks at the slider size, each bean sized from its own k-th neighbour, no extra rules." : XS.eq ? "Equilibrium: it runs every size with the settings below, finds where each area of the data settles before everything evens out into one group, and groups by the average over all of them." : XS.auto ? "Both: it makes the original answer and the rules answer, checks each without the true groups, and keeps the one it trusts more." : "Rules on: the size rule, gap stop and reach-across settings below apply.";
+  xRender();
+}
+document.getElementById("xby").addEventListener("change", e => { XS.by = e.target.value; xRender(); });
+document.getElementById("xeqw").addEventListener("change", e => { XS.eqw = e.target.value; xRender(); });
+document.getElementById("xeqk").addEventListener("change", e => { XS.eqk = e.target.value; document.getElementById("xeqkn").hidden = XS.eqk !== "type"; if(XS.eqk === "type"){ const el = document.getElementById("xeqkn"); el.value = new Set(byId(XS.id).L).size; XS.eqkn = +el.value; } xRender(); });
+document.getElementById("xds").addEventListener("change", e => { XS.ds = e.target.checked; xRender(); });
+document.getElementById("xeqkn").addEventListener("change", e => { XS.eqkn = +e.target.value; xRender(); });
+{ const el = document.getElementById("xcut"); el.addEventListener("input", () => document.getElementById("xcutv").textContent = el.value + "%"); el.addEventListener("change", () => { XS.cut = +el.value/100; xRender(); }); }
+document.getElementById("xmode").addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(b) xSetMode(b.dataset.x); });
+document.getElementById("xgrow").addEventListener("change", e => { XS.grow = e.target.checked; xRender(); });
+document.getElementById("xview").addEventListener("change", xRender);
+document.getElementById("xcore").addEventListener("change", e => { XS.core = +e.target.value; document.getElementById("xcfbox").hidden = !XS.core; xRender(); });
+document.getElementById("xcf").addEventListener("input", e => document.getElementById("xcfv").textContent = e.target.value + "%");
+document.getElementById("xcf").addEventListener("change", e => { XS.cf = +e.target.value/100; xRender(); });
+document.getElementById("xends").addEventListener("change", e => { XS.ends = e.target.value; if(XS.ends && !XS.grow){ XS.grow = true; document.getElementById("xgrow").checked = true; } xRender(); });
+document.getElementById("xcross").addEventListener("change", e => { XS.cross = e.target.checked; if(XS.cross && !XS.grow){ XS.grow = true; document.getElementById("xgrow").checked = true; } xRender(); });
+document.getElementById("xrat").addEventListener("input", e => document.getElementById("xratv").textContent = e.target.value + "%");
+document.getElementById("xrat").addEventListener("change", e => { XS.ratio = +e.target.value/100; xRender(); });
+[["xpct","pct","%"],["xm","m",""],["xk","k",""],["xst","st",""],["xms","ms",""]].forEach(([id, key, u]) => { const el = document.getElementById(id);
+  el.addEventListener("input", () => document.getElementById(id + "v").textContent = el.value + u); el.addEventListener("change", () => { XS[key] = +el.value; xRender(); }); });
+const xjump = e => { const cv = e.currentTarget, rc = cv.getBoundingClientRect(), v = Math.max(0, Math.min(1, (e.clientX - rc.left - 34)/(rc.width - 44))); XS.v = v; document.getElementById("xc").value = v; xRender(); };
+document.getElementById("xchart").addEventListener("click", xjump); document.getElementById("xall").addEventListener("click", xjump);
+document.getElementById("xgrid").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if(!b) return; XS.id = b.dataset.id; xsel.value = XS.id; xRender(); document.getElementById("tab-size").scrollIntoView({behavior: "smooth"}); });
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if(b) showTab(b.dataset.tab); });
+full(); finderSection(); numTable(); examples();
+if(location.hash === "#oval") showTab("oval"); else if(location.hash === "#size") showTab("size"); else if(location.hash === "#blobs") showTab("blobs"); else if(location.hash === "#equilibrium"){ showTab("size"); xSetMode("eq"); } setTimeout(typeTable, 600);
+</script>

@@ -1,0 +1,767 @@
+<title>Bean Blobs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Two test benches for Asher's bean idea: bean peaks alone, then bean pieces + the trained transformer's grouping. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --ink:#15202b; --muted:#5b6872; --line:#d9e0de; --soft:#eef2f1;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d5ece9; --warn:#b45309; --bad:#b91c1c; --good:#15803d; --noise:#a3adb3;
+  --f-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1517; --panel:#172024; --ink:#e6ecea; --muted:#9aa8ad; --line:#2a373c; --soft:#1b2529;
+  --accent:#2dd4bf; --accent-ink:#06201d; --accent-soft:#123a36; --warn:#f59e0b; --bad:#f87171; --good:#4ade80; --noise:#5f6b70; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1517; --panel:#172024; --ink:#e6ecea; --muted:#9aa8ad; --line:#2a373c; --soft:#1b2529;
+  --accent:#2dd4bf; --accent-ink:#06201d; --accent-soft:#123a36; --warn:#f59e0b; --bad:#f87171; --good:#4ade80; --noise:#5f6b70; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 64px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,44px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px} h3{font-size:17px}
+p{margin:0;max-width:72ch}
+.muted{color:var(--muted)} .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:500 11px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+header.top{padding:26px 0 16px;display:grid;gap:8px} header.top p{color:var(--muted)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{font:500 14.5px var(--f-body);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:12px 12px 10px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.tab{padding-top:22px;display:grid;gap:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bench{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px}
+@media (max-width:820px){.bench{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.ctl{display:grid;align-self:start;min-width:0}
+@media (min-width:821px){.ctl{position:sticky;top:56px}}
+.sect{display:grid;gap:9px;padding:14px 16px;border-top:1px solid var(--line);min-width:0}
+.sect:first-child{border-top:0}
+select{width:100%;font:14px var(--f-body);padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.sl{display:grid;gap:3px;min-width:0} .sl input{width:100%;margin:0}
+.sl .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.pill{font:500 12px var(--f-mono);background:var(--soft);border-radius:6px;padding:0 6px;color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;cursor:pointer}
+.chk input{margin-top:3px}
+.btn{font:600 14px var(--f-body);border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)} .btn.sm{padding:5px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--muted)}
+.callout{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;gap:2px;min-width:0}
+.stat span{font:500 10.5px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.stat b{font:700 23px var(--f-display);overflow-wrap:anywhere}
+.good{color:var(--good)} .mid{color:var(--warn)} .bad{color:var(--bad)}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.plotcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:7px;min-width:0}
+.plotcard canvas{width:100%;aspect-ratio:1;background:var(--soft);border-radius:8px;display:block;touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;cursor:pointer;display:grid;gap:5px;text-align:left;font:inherit;color:inherit;min-width:0}
+.card:hover{border-color:var(--accent)}
+.card canvas{width:100%;aspect-ratio:1;background:var(--soft);border-radius:6px;display:block}
+.card .nm{font-weight:600;font-size:13px;overflow-wrap:anywhere;line-height:1.25}
+.card .meta{font:12px var(--f-mono);color:var(--muted)}
+table.types{border-collapse:collapse;width:100%;font-size:14px}
+table.types th,table.types td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+table.types th:first-child,table.types td:first-child{text-align:left}
+table.types th{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.bar{display:inline-block;height:8px;border-radius:4px;background:var(--accent);vertical-align:middle;margin-left:6px}
+.bar.b{background:var(--muted)}
+.srch{display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(3,minmax(70px,1fr));gap:8px;align-items:center}
+@media (max-width:560px){.srow{grid-template-columns:1fr 1fr 1fr}.srow .chk{grid-column:1/-1}}
+.mini{display:grid;gap:2px;font-size:12px;color:var(--muted)}
+.mini input{width:100%;font:13px var(--f-mono);padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Learned Radius · Asher's bean idea</span>
+    <h1>Bean Blobs</h1>
+    <p>Two test benches. <b>Bean peaks</b> is the method on its own: every point gets a bean bent along its neighbours, the densest beans become peaks, and each group is drawn as a blob. <b>Transformer grouping</b> cuts the data into small bean pieces first and lets the trained transformer decide which pieces belong together. Pick a data type to see how each one does on it. ARI is the real score against the true groups (1 = perfect); neither method ever sees the true groups.</p>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="bean" aria-selected="true">1 · Bean peaks</button>
+    <button role="tab" data-tab="learned" aria-selected="false">2 · Transformer grouping</button>
+    <button role="tab" data-tab="gravity" aria-selected="false">3 · Gravity</button>
+    <button role="tab" data-tab="types" aria-selected="false">By data type</button>
+  </nav>
+
+  <section class="tab" id="tab-bean"></section>
+  <section class="tab" id="tab-learned" hidden></section>
+  <section class="tab" id="tab-gravity" hidden>
+    <div style="display:grid;gap:8px">
+      <h2>Gravity</h2>
+      <p class="muted">Every point is a mass; denser spots weigh more. All points pull on each other with strength G × mass / distance² (softened so close neighbours don't fling apart), and each point slides the way it is pulled. Close points clump first, then clumps pull on each other, and in the end everything falls into one lump, so the groups depend on <i>when</i> you look. The chart counts the groups over time; the longest steady stretch with 2 or more groups is picked automatically. Scrub the time slider to look at any moment. (Close to the old idea of gravitational clustering; the density-weighted masses and the steady-stretch pick are Asher's twist.)</p>
+    </div>
+    <div class="bench">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Data</span><select id="gvdata" aria-label="Data"></select></div>
+        <div class="sect"><span class="eyebrow">Gravity settings</span>
+          <label class="sl"><span class="top"><span>Gravity constant G</span><span class="pill" id="gv-G">1</span></span><input type="range" id="gs-G" min=".2" max="5" step=".1" value="1"></label>
+          <label class="sl"><span class="top"><span>Density weight (0 = all masses equal)</span><span class="pill" id="gv-a">1</span></span><input type="range" id="gs-a" min="0" max="3" step=".25" value="1"></label>
+          <label class="sl"><span class="top"><span>Softening (x typical spacing)</span><span class="pill" id="gv-soft">1</span></span><input type="range" id="gs-soft" min=".25" max="4" step=".25" value="1"></label>
+          <label class="sl"><span class="top"><span>Together when closer than (x typical spacing)</span><span class="pill" id="gv-tog">0.5</span></span><input type="range" id="gs-tog" min=".1" max="1.5" step=".1" value=".5"></label>
+          <label class="sl"><span class="top"><span>Steps to simulate</span><span class="pill" id="gv-steps">400</span></span><input type="range" id="gs-steps" min="100" max="1200" step="50" value="400"></label>
+        </div>
+        <div class="sect">
+          <label class="chk"><input type="checkbox" id="gvarrows" checked> Show where it pulls (arrows)</label>
+          <label class="chk"><input type="checkbox" id="gvtrails" checked> Show trails</label>
+          <div class="row"><button class="btn" type="button" id="gvrun">Simulate</button><button class="btn ghost" type="button" id="gvplay">Play</button></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:12px;min-width:0;align-content:start">
+        <div class="stats">
+          <div class="stat"><span>ARI at this time</span><b class="num" id="gvari">–</b></div>
+          <div class="stat"><span>Groups / true</span><b class="num" id="gvgroups">–</b></div>
+          <div class="stat"><span>Time</span><b class="num" id="gvt">–</b></div>
+          <div class="stat"><span>Auto pick</span><b class="num" id="gvpick">–</b></div>
+        </div>
+        <div class="plots">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">Gravity: where it pulls</span><span class="note" id="gvinfo"></span></div><canvas id="gvsim" aria-label="Gravity simulation"></canvas></div>
+          <div class="plotcard"><span class="eyebrow">Groups at this time (on the original points)</span><canvas id="gvout" aria-label="Groups"></canvas></div>
+        </div>
+        <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">Groups over time</span><span class="note">teal band = auto pick (longest steady stretch, 2+ groups) · grey line = real score (ARI)</span></div>
+          <canvas id="gvchart" style="aspect-ratio:4;cursor:pointer" aria-label="Groups over time"></canvas>
+          <label class="sl"><span class="top"><span>Time</span><span class="pill" id="gv-time">0</span></span><input type="range" id="gs-time" min="0" max="0" step="1" value="0"></label></div>
+        <p class="note" id="gvres"></p>
+      </div>
+    </div>
+  </section>
+  <section class="tab" id="tab-types" hidden>
+    <div class="stack" style="display:grid;gap:8px">
+      <h2>Bean peaks vs transformer grouping, by data type</h2>
+      <p class="muted">Every dataset run through both: bean peaks at its default settings (k 30, size 1.5, bend 1) and the transformer grouping at its trained settings. The 56 classic sets were never used in training. The "made up" sets come from the same kind of random generator the transformer trained on, so they are easier for it.</p>
+    </div>
+    <div class="panel" style="padding:14px 16px">
+      <div class="tablewrap"><table class="types" id="typetable"><tbody><tr><td>Working…</td></tr></tbody></table></div>
+      <p class="note" id="typenote" style="margin-top:8px"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+const BENCH = __BENCH__;
+const COMBINE = __COMBINE__;
+__CODE__
+
+/* ---------- datasets and data types ---------- */
+const TYPES = [["all","All"],["blobs","Blobs"],["rings","Rings & circles"],["curves","Lines & curves"],["many","Many groups"],["mixed","Mixed shapes"],["madeup","Made up"]];
+const CAT = {
+  blobs: ["fcps/engytime","fcps/twodiamonds","fcps/wingnut","graves/dense","graves/fuzzyx","wut/mk1","wut/mk2","wut/twosplashes","wut/isolation","other/square","wut/windows"],
+  rings: ["fcps/target","graves/ring","graves/ring_noisy","graves/ring_outliers","wut/circles","wut/olympic","wut/smile"],
+  curves: ["fcps/lsun","graves/line","graves/parabolic","graves/zigzag","graves/zigzag_noisy","graves/zigzag_outliers","sipu/spiral","sipu/jain","sipu/flame","wut/trajectories","wut/stripes","wut/cross","wut/labirynth"],
+  many: ["sipu/a1","sipu/a2","sipu/a3","sipu/d31","sipu/r15","sipu/s1","sipu/s2","sipu/s3","sipu/s4","sipu/unbalance","other/chameleon_t7_10k","other/chameleon_t8_8k","wut/graph"],
+};
+const typeOf = name => { for(const [t, l] of Object.entries(CAT)) if(l.includes(name)) return t; return "mixed"; };
+const GENS = [["blobs","Four blobs"],["moons","Two moons"],["rings","Two rings"],["uneven","Uneven sizes"],["stretched","Stretched groups"],["touching","Two touching blobs"]];
+const SETS = [];
+GENS.forEach(([g, l]) => { const [P, L] = GEN[g](rng(11)); SETS.push({id: "g:" + g, name: l, type: "madeup", P, L}); });
+for(let i=1;i<=6;i++){ const [P, L] = makeSet(rng(1000003*(50000+i) + 7)); SETS.push({id: "r:" + i, name: `Random made-up #${i}`, type: "madeup", P, L, rand: true}); }
+BENCH.forEach(b => SETS.push({id: "b:" + b.name, name: b.name, type: typeOf(b.name), P: b.P, L: b.L}));
+const byId = id => SETS.find(s => s.id === id);
+if(COMBINE) COMBINE.Wu = cwUnpack(COMBINE.W);
+
+/* ---------- running the two methods ---------- */
+function runBean(P, o){ PEAKVIEW = null; const L = beanPeaks(P, o.k, o.c, o.bend); return {L, view: PEAKVIEW}; }
+function runLearned(P, o){
+  PEAKVIEW = null; const lab = beanPeaks(P, 30, o.size, 1), view = PEAKVIEW, pf = pieceFeatures(P, lab, view.F, view.cov, o.size);
+  const prob = pf.pairs.length ? combineProbs(COMBINE, pf.tok, pf.pairs) : [];
+  const g = mergePieces(pf.T, pf.pairs, prob, o.thr, COMBINE.rule), raw = pf.L.map(t => g[t]);
+  const ids = [...new Set(raw)], re = new Map(ids.map((v,i) => [v,i]));
+  return {L: raw.map(v => re.get(v)), pieces: pf.L, view, info: {pieces: pf.T, pairs: pf.pairs.length, combined: prob.filter(p => p > o.thr).length}};
+}
+const BEAN0 = {k: 30, c: 1.5, bend: 1};
+/* Asher's detach rule: if a group runs continuously, then fully detaches (a real empty gap) and carries on, the parts
+   are separate groups. Inside each group, two points stay linked if they are closer than gap x the larger of their
+   7th-neighbour distances; each linked part with at least 5 points (and 2% of all points) becomes its own group.
+   Smaller cut-off bits (stray points) stay with their group's biggest part. */
+const R7 = new WeakMap();
+function r7Of(P){ if(R7.has(P)) return R7.get(P); const n = P.length, r = P.map(a => { const d = P.map(b => Math.hypot(a[0]-b[0], a[1]-b[1])).sort((x,y) => x-y); return d[Math.min(7, n-1)] + 1e-9; }); R7.set(P, r); return r; }
+/* Asher's empty-space rule. Model the empty space: on a 100 x 100 grid, each spot's emptiness = distance to the nearest
+   point / the typical spacing (median 7th-neighbour distance). Spots emptier than the threshold are empty space; joined together they
+   make shapes. Shapes touching the edge are background. An enclosed shape that is big and deep (somewhere inside it is
+   at least 2x the typical spacing from every point) is a HOLE. Each continuous shoreline around a hole (the filled spots
+   bordering it, joined together) merges the groups lining it: a ring cut into pieces becomes one group again, while
+   two rings stay apart because the space between them has two separate shorelines. */
+const SPACE = new WeakMap(), GW = 100;
+function spaceOf(P){
+  if(SPACE.has(P)) return SPACE.get(P);
+  const r = r7Of(P), sg = r.slice().sort((a,b) => a-b)[Math.floor(r.length/2)], E = new Float32Array(GW*GW), NI = new Int32Array(GW*GW);   // emptiness in units of the typical spacing
+  for(let y=0;y<GW;y++) for(let x=0;x<GW;x++){ const cx = (x+.5)/GW, cy = (y+.5)/GW; let b = -1, bd = Infinity;
+    for(let i=0;i<P.length;i++){ const d = (P[i][0]-cx)**2 + (P[i][1]-cy)**2; if(d < bd){ bd = d; b = i; } }
+    E[y*GW+x] = Math.sqrt(bd)/sg; NI[y*GW+x] = b; }
+  const o = {E, NI}; SPACE.set(P, o); return o;
+}
+function holeMerge(P, L, thr){
+  const {E, NI} = spaceOf(P), N = GW*GW, reg = new Int32Array(N).fill(-1), info = [];
+  const nb4 = c => { const x = c % GW, y = (c - x)/GW, o = []; if(x > 0) o.push(c-1); if(x < GW-1) o.push(c+1); if(y > 0) o.push(c-GW); if(y < GW-1) o.push(c+GW); return o; };
+  const nb8 = c => { const x = c % GW, y = (c - x)/GW, o = []; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx && !dy) continue; const X = x+dx, Y = y+dy; if(X >= 0 && X < GW && Y >= 0 && Y < GW) o.push(Y*GW+X); } return o; };
+  let R = 0;
+  for(let c=0;c<N;c++){ if(E[c] <= thr || reg[c] >= 0) continue;
+    const cells = [c], st = [c]; reg[c] = R; let edge = false, deep = 0;
+    while(st.length){ const a = st.pop(), x = a % GW, y = (a - x)/GW; if(x === 0 || y === 0 || x === GW-1 || y === GW-1) edge = true; deep = Math.max(deep, E[a]);
+      for(const b of nb4(a)) if(E[b] > thr && reg[b] < 0){ reg[b] = R; cells.push(b); st.push(b); } }
+    info.push({id: R, cells, edge, deep, hole: !edge && cells.length >= 12 && deep >= 2}); R++; }
+  const par = new Map(), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  L.forEach(v => { if(v >= 0) par.set(v, v); });
+  const holes = info.filter(h => h.hole), shores = [];
+  for(const h of holes){
+    const shore = new Set(); for(const a of h.cells) for(const b of nb8(a)) if(E[b] <= thr) shore.add(b);
+    const seen = new Set();
+    for(const s0 of shore){ if(seen.has(s0)) continue; const loop = [s0], st = [s0]; seen.add(s0);
+      while(st.length){ const a = st.pop(); for(const b of nb8(a)) if(shore.has(b) && !seen.has(b)){ seen.add(b); loop.push(b); st.push(b); } }
+      if(loop.length < 8) continue;
+      const cnt = new Map(); loop.forEach(c => { const g = L[NI[c]]; if(g >= 0) cnt.set(g, (cnt.get(g)||0) + 1); });
+      const gs = [...cnt.entries()].filter(([, k]) => k >= Math.max(3, .08*loop.length)).map(([g]) => g);   // groups really lining this shoreline
+      for(let i=1;i<gs.length;i++) par.set(find(gs[i]), find(gs[0]));
+      shores.push({hole: h.id, cells: loop, groups: gs});
+    }
+  }
+  const out = L.map(v => v >= 0 ? find(v) : v);
+  return {L: out, reg, info, holes, shores};
+}
+/* Asher's piece-bean tips. Each piece (the faded group of beans) gets ONE bean for its whole shape: its main
+   direction, a curve w = a u^2 fitted through its points, its two ends (5th and 95th percentile along the curve) and
+   its width. The fade comes only out of the piece's two ends, continuing along its curve for "fade" x its length;
+   across the long curved sides it stops sharply. Round pieces (less than 1.5x longer than wide) have no tips and no fade.
+   Two tipped pieces touch when each one's tip fade reaches the other's points (tips meet tips); a round piece touches
+   a tipped piece when that piece's tip fade reaches it. */
+let TIPFADE = .5;
+function pieceBeans(P, L){
+  const r = r7Of(P), sg = r.slice().sort((a,b) => a-b)[Math.floor(r.length/2)], groups = new Map();
+  L.forEach((v,i) => { if(v >= 0){ if(!groups.has(v)) groups.set(v, []); groups.get(v).push(i); } });
+  const B = new Map();
+  for(const [g, m] of groups){
+    const k = m.length; let mx = 0, my = 0; m.forEach(i => { mx += P[i][0]; my += P[i][1]; }); mx /= k; my /= k;
+    let sxx = 0, sxy = 0, syy = 0; m.forEach(i => { const dx = P[i][0]-mx, dy = P[i][1]-my; sxx += dx*dx; sxy += dx*dy; syy += dy*dy; });
+    const th = .5*Math.atan2(2*sxy, sxx - syy), ex = [Math.cos(th), Math.sin(th)], ey = [-Math.sin(th), Math.cos(th)];
+    const U = m.map(i => (P[i][0]-mx)*ex[0] + (P[i][1]-my)*ex[1]), Wv = m.map(i => (P[i][0]-mx)*ey[0] + (P[i][1]-my)*ey[1]);
+    const mu2 = U.reduce((a,u) => a + u*u, 0)/k; let s4 = 0, s2w = 0; U.forEach((u,t) => { const q = u*u - mu2; s4 += q*q; s2w += q*Wv[t]; });
+    const a = k >= 4 && s4 > 0 ? s2w/s4 : 0, res = Wv.map((w,t) => w - a*(U[t]*U[t] - mu2));
+    const us = U.slice().sort((x,y) => x-y), u0 = us[Math.floor(.05*(k-1))], u1 = us[Math.ceil(.95*(k-1))];
+    const half = Math.max(1.5*Math.sqrt(res.reduce((x,v) => x + v*v, 0)/k), .5*sg), len = u1 - u0;
+    B.set(g, {mx, my, ex, ey, a, mu2, u0, u1, half, len, tips: k >= 4 && len >= 1.5*half && len >= sg, fade: TIPFADE*len + sg});
+  }
+  return B;
+}
+function beanTipValue(b, x, y){   // 1 inside the piece's bean, fading only past its two ends along its curve; 0 beside it
+  const dx = x - b.mx, dy = y - b.my, u = dx*b.ex[0] + dy*b.ex[1], w = dx*b.ey[0] + dy*b.ey[1], d = Math.abs(w - b.a*(u*u - b.mu2))/b.half;
+  const side = d <= 1 ? 1 : Math.exp(-12*(d - 1)*(d - 1));
+  const beyond = u > b.u1 ? u - b.u1 : u < b.u0 ? b.u0 - u : 0;
+  if(beyond > 0 && !b.tips) return 0;
+  return side*(beyond > 0 ? Math.exp(-((beyond/b.fade)**2)*2.5) : 1);
+}
+function tipTouches(P, L, F, tau){
+  const B = pieceBeans(P, L), ids = [...B.keys()], best = [];
+  for(let x=0;x<ids.length;x++) for(let y=x+1;y<ids.length;y++){
+    const A = B.get(ids[x]), C = B.get(ids[y]); if(!A.tips && !C.tips) continue;
+    let ma = 0, mc = 0, at = -1;
+    for(let i=0;i<P.length;i++){ if(L[i] === ids[y]){ const v = beanTipValue(A, P[i][0], P[i][1]); if(v > ma){ ma = v; at = i; } } else if(L[i] === ids[x]){ const v = beanTipValue(C, P[i][0], P[i][1]); if(v > mc) mc = v; } }
+    const m = A.tips && C.tips ? Math.min(ma, mc) : A.tips ? ma : mc; if(m >= tau) best.push({a: ids[x], b: ids[y], s: m, at});   // tips meet tips; a round piece just has to be reached
+  }
+  return {touches: best, B};
+}
+function tipBlobs(P, L, F, W){
+  const img = new Uint8ClampedArray(W*W*4), B = pieceBeans(P, L), hex = c => [parseInt(c.slice(1,3),16), parseInt(c.slice(3,5),16), parseInt(c.slice(5,7),16)];
+  const list = [...B.entries()];
+  for(let yy=0; yy<W; yy++) for(let xx=0; xx<W; xx++){ const x = (xx+.5)/W, y = (yy+.5)/W; let bg = -1, bv = 0;
+    for(const [g, b] of list){ const v = beanTipValue(b, x, y); if(v > bv){ bv = v; bg = g; } }
+    if(bg < 0 || bv < .03) continue; const [R,G,Bc] = hex(PAL[bg % PAL.length]), p = (yy*W + xx)*4;
+    img[p] = R; img[p+1] = G; img[p+2] = Bc; img[p+3] = Math.round(255*.42*Math.pow(bv, .8)); }
+  return img;
+}
+function detachSplit(P, L, gap){
+  const n = P.length, r = r7Of(P), out = L.slice(), groups = {}; let next = Math.max(-1, ...L) + 1;
+  L.forEach((v,i) => { if(v >= 0) (groups[v] = groups[v] || []).push(i); });
+  for(const [gv, m] of Object.entries(groups)){
+    const comp = new Map(); let c = 0;
+    for(const s0 of m){ if(comp.has(s0)) continue; const st = [s0]; comp.set(s0, c);
+      while(st.length){ const a = st.pop(); for(const b of m) if(!comp.has(b) && Math.hypot(P[a][0]-P[b][0], P[a][1]-P[b][1]) <= gap*Math.max(r[a], r[b])){ comp.set(b, c); st.push(b); } }
+      c++; }
+    if(c < 2) continue;
+    const sz = new Array(c).fill(0); m.forEach(i => sz[comp.get(i)]++);
+    const main = sz.indexOf(Math.max(...sz)), big = Math.max(5, .02*n);
+    const lab = sz.map((z, k) => k === main || z < big ? +gv : next++);
+    m.forEach(i => out[i] = lab[comp.get(i)]);
+  }
+  return out;
+}
+const LEARN0 = COMBINE ? {size: COMBINE.size, thr: COMBINE.thr} : null;
+
+/* ---------- drawing ---------- */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = v => (v == null || isNaN(v)) ? "–" : v.toFixed(2);
+const cls = v => v >= .8 ? "good" : v >= .5 ? "mid" : "bad";
+function plot(cv, P, L, opt = {}){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 160; cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,w);
+  const pad = 6, sc = w - 2*pad, r = opt.r || Math.max(1.5, w/150);
+  if(opt.view && opt.blobs){
+    const sz = {}; L.forEach(v => sz[v] = (sz[v]||0) + 1);
+    const big = L.map(v => sz[v] >= Math.max(5, .03*L.length) ? v : -1);   // blobs for real groups only
+    const W = opt.W || 150, img = opt.tips ? tipBlobs(P, big, opt.view.F, W) : groupBlobs(P, big, opt.view.F, W), off = document.createElement("canvas"); off.width = W; off.height = W;
+    off.getContext("2d").putImageData(new ImageData(img, W, W), 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, pad, pad, sc, sc);
+  }
+  if(opt.view && opt.shapes){
+    g.strokeStyle = css("--muted"); g.globalAlpha = .16; g.lineWidth = 1;
+    opt.view.pts.forEach(pp => { g.beginPath(); pp.forEach((q,a) => { const x = pad + q[0]*sc, y = pad + q[1]*sc; a ? g.lineTo(x,y) : g.moveTo(x,y); }); g.closePath(); g.stroke(); });
+  }
+  const noise = css("--noise");
+  for(let i=0;i<P.length;i++){ g.fillStyle = opt.plain ? css("--muted") : (L[i] < 0 ? noise : PAL[L[i] % PAL.length]); g.globalAlpha = .88;
+    g.beginPath(); g.arc(pad + P[i][0]*sc, pad + P[i][1]*sc, r, 0, 6.2832); g.fill(); }
+  if(opt.touches){ g.globalAlpha = 1; g.strokeStyle = css("--ink"); g.lineWidth = 1.6; g.setLineDash([3,2]);
+    opt.touches.forEach(t => { const i = t.at; let jb = -1, bd = Infinity; const other = L[i] === t.a ? t.b : t.a;
+      for(let j=0;j<P.length;j++) if(L[j] === other){ const d = (P[j][0]-P[i][0])**2 + (P[j][1]-P[i][1])**2; if(d < bd){ bd = d; jb = j; } }
+      if(jb >= 0){ g.beginPath(); g.moveTo(pad + P[i][0]*sc, pad + P[i][1]*sc); g.lineTo(pad + P[jb][0]*sc, pad + P[jb][1]*sc); g.stroke(); } });
+    g.setLineDash([]); }
+  if(opt.view && opt.shapes && opt.peaks){ g.globalAlpha = 1; g.strokeStyle = css("--ink"); g.lineWidth = 2;
+    opt.view.peaks.forEach(i => { g.beginPath(); g.arc(pad + P[i][0]*sc, pad + P[i][1]*sc, 7, 0, 6.2832); g.stroke(); }); }
+  g.globalAlpha = 1;
+}
+
+function drawSpace(cv, P, L, sp, thr){
+  // emptiness map: filled space light, empty space darker the emptier it is; holes tinted and outlined
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 200; cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,w);
+  const pad = 6, sc = w - 2*pad, {E} = spaceOf(P), img = new ImageData(GW, GW), dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const hole = new Set(); sp.holes.forEach(h => h.cells.forEach(c => hole.add(c)));
+  for(let c=0;c<GW*GW;c++){ const e = E[c], k = c*4;
+    if(e <= thr){ img.data[k+3] = 0; continue; }
+    const t = Math.min(1, (e - thr)/3);
+    if(hole.has(c)){ img.data[k] = 15; img.data[k+1] = 118; img.data[k+2] = 110; img.data[k+3] = Math.round(60 + 120*t); }
+    else { const v = dark ? 200 : 60; img.data[k] = v; img.data[k+1] = v; img.data[k+2] = v; img.data[k+3] = Math.round(25 + 90*t); } }
+  const off = document.createElement("canvas"); off.width = GW; off.height = GW; off.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(off, pad, pad, sc, sc);
+  // shorelines around holes, coloured by the group they became
+  sp.shores.forEach(sh => { const col = sh.groups.length ? PAL[L[spaceOf(P).NI[sh.cells[0]]] % PAL.length] : css("--muted"); g.fillStyle = col; g.globalAlpha = .55;
+    sh.cells.forEach(c => { const x = c % GW, y = (c - x)/GW; g.fillRect(pad + x/GW*sc, pad + y/GW*sc, sc/GW + .3, sc/GW + .3); }); });
+  g.globalAlpha = .9; for(let i=0;i<P.length;i++){ g.fillStyle = L[i] < 0 ? css("--noise") : PAL[L[i] % PAL.length]; g.beginPath(); g.arc(pad + P[i][0]*sc, pad + P[i][1]*sc, Math.max(1.3, w/190), 0, 6.2832); g.fill(); }
+  g.globalAlpha = 1; g.font = "600 12px IBM Plex Sans, sans-serif"; g.fillStyle = css("--ink");
+  sp.holes.forEach((h, i) => { let bx = 0, by = 0, be = -1; h.cells.forEach(c => { if(E[c] > be){ be = E[c]; bx = c % GW; by = (c - bx)/GW; } }); g.fillText(`hole ${i+1}`, pad + (bx+.5)/GW*sc - 18, pad + (by+.5)/GW*sc + 4); });
+  cv.parentElement.querySelector('[data-r="spaceinfo"]').textContent = `${sp.holes.length} hole${sp.holes.length === 1 ? "" : "s"} · ${sp.shores.length} shoreline${sp.shores.length === 1 ? "" : "s"}`;
+}
+
+/* ---------- one test bench per tab ---------- */
+function bench(root, mode){
+  const isL = mode === "learned", S = {type: "all", id: "g:rings", cache: null, job: 0};
+  const sliders = isL
+    ? [["size","Piece size (smaller = more, cleaner pieces)",.3,1,.15,LEARN0.size],["thr","Combine when the transformer is at least this sure",.3,.85,.05,LEARN0.thr]]
+    : [["k","Neighbours k (shape of each bean)",3,60,1,30],["c","Shape size multiplier",.5,5,.05,1.5],["bend","Bend (0 = straight oval)",0,2,.05,1]];
+  root.innerHTML = `
+    <div class="chips" data-r="chips">${TYPES.map(([t,l]) => `<button class="chip" type="button" data-t="${t}" aria-pressed="${t === "all"}">${l}</button>`).join("")}</div>
+    <div class="bench">
+      <div class="panel ctl">
+        <div class="sect"><span class="eyebrow">Data</span><select data-r="data" aria-label="Data"></select>
+          <button class="btn ghost sm" type="button" data-r="new">New random made-up set</button></div>
+        <div class="sect"><span class="eyebrow">${isL ? "Transformer settings" : "Bean settings"}</span>
+          ${sliders.map(([id,l,lo,hi,st,v]) => `<label class="sl"><span class="top"><span>${l}</span><span class="pill" data-v="${id}">${v}</span></span><input type="range" data-s="${id}" min="${lo}" max="${hi}" step="${st}" value="${v}"></label>`).join("")}
+          <button class="btn ghost sm" type="button" data-r="reset">Back to ${isL ? "trained" : "default"} settings</button>
+          <p class="callout">${isL ? `Bean peaks at a small size first cut every group into clean pieces (middle plot). The transformer, trained on 10,000 made-up sets, looks at all the pieces at once (each piece's bean and blob, and for each nearby pair the blob overlap, the bean density in the gap and whether the bean tips point at each other) and says which pieces belong together. Trained settings: size ${LEARN0.size}, sure ${LEARN0.thr}.` : `Every point gets a bean: its k nearest neighbours set the direction, a gentle curve is fitted through them, and the bean is an oval bent along that curve. Density = how many beans cover a point. A peak = no denser point inside its own bean. Every other point climbs to a denser neighbour until it reaches a peak: one group per peak.`}</p></div>
+        <div class="sect">
+          <label class="chk"><input type="checkbox" data-r="blobs" checked> Show group blobs and their fade-out</label>
+          <label class="chk"><input type="checkbox" data-r="shapes"> Show the beans${isL ? "" : " and peaks"}</label>
+        </div>
+        ${isL ? `<div class="sect"><span class="eyebrow">Bean tips (pieces)</span>
+          <label class="chk"><input type="checkbox" data-r="tips" checked> Each piece is one bean; it fades only out of its two tips (the short round ends), along its curve, not the long sides</label>
+          <label class="chk"><input type="checkbox" data-r="touchshow" checked> Show where pieces touch (dashed)</label>
+          <label class="chk"><input type="checkbox" data-r="tipgroup"> Group pieces by tip touches instead of the transformer (pieces join where their tips meet)</label>
+          <label class="sl"><span class="top"><span>How strong a touch must be</span><span class="pill" data-r="tauv">0.5</span></span><input type="range" data-r="tau" min=".1" max="1" step=".05" value=".5"></label>
+          <label class="sl"><span class="top"><span>Tip fade length (x the piece's length)</span><span class="pill" data-r="fadev">0.5</span></span><input type="range" data-r="fade" min=".1" max="2" step=".1" value=".5"></label>
+        </div>` : ""}
+        <div class="sect"><span class="eyebrow">Asher's detach rule</span>
+          <label class="chk"><input type="checkbox" data-r="detach"> Split groups at full detachments: a group that runs on, fully detaches (a real empty gap) and carries on becomes separate groups</label>
+          <label class="sl"><span class="top"><span>Gap that counts as a full detach (x each point's 7th-neighbour distance)</span><span class="pill" data-r="gapv">1.5</span></span><input type="range" data-r="gap" min=".75" max="4" step=".25" value="1.5"></label>
+        </div>
+        <div class="sect"><span class="eyebrow">Asher's empty-space rule</span>
+          <label class="chk"><input type="checkbox" data-r="holes"> Model the empty space, find its shapes, and group the groups that line the same hole</label>
+          <label class="sl"><span class="top"><span>How empty counts as empty space (x typical spacing)</span><span class="pill" data-r="empv">1</span></span><input type="range" data-r="emp" min=".5" max="2.5" step=".25" value="1"></label>
+        </div>
+      </div>
+      <div style="display:grid;gap:12px;min-width:0;align-content:start">
+        <div class="stats">
+          <div class="stat"><span>ARI (real score)</span><b class="num" data-r="ari">–</b></div>
+          <div class="stat"><span>Groups found / true</span><b class="num" data-r="groups">–</b></div>
+          <div class="stat"><span>${isL ? "Pieces → groups" : "Peaks"}</span><b class="num" data-r="extra">–</b></div>
+          <div class="stat"><span>${isL ? "Bean peaks alone" : "Time"}</span><b class="num" data-r="cmp">–</b></div>
+        </div>
+        <div class="plots">
+          <div class="plotcard"><div class="row" style="justify-content:space-between"><span class="eyebrow">True groups</span><span class="note" data-r="info"></span></div><canvas data-r="truth" aria-label="True groups"></canvas></div>
+          ${isL ? `<div class="plotcard"><span class="eyebrow">Pieces before grouping (each a bean, fading out of its tips)</span><canvas data-r="pieces" aria-label="Pieces"></canvas></div>` : ""}
+          <div class="plotcard"><span class="eyebrow">${isL ? "Transformer grouping" : "Bean peaks"}</span><canvas data-r="out" aria-label="Answer"></canvas></div>
+          <div class="plotcard" data-r="spacecard" hidden><div class="row" style="justify-content:space-between"><span class="eyebrow">Empty space and its shapes</span><span class="note" data-r="spaceinfo"></span></div><canvas data-r="space" aria-label="Empty space"></canvas></div>
+        </div>
+        <p class="note" data-r="res"></p>
+        ${isL ? "" : `<div class="panel" style="padding:14px 16px;display:grid;gap:12px">
+          <div class="row" style="justify-content:space-between"><h3>Search every setting</h3><span class="note" data-r="scount"></span></div>
+          <p class="note">Tick the settings to vary and give each a range. It runs bean peaks at every combination on this data and keeps the one it is most confident in. Confidence never looks at the true groups: <b>self-grade</b> = tight groups with big gaps between them, few groups, no tiny groups; <b>stability</b> = the answer stays the same when the settings move one step (real groups survive small changes). <b>Asher: bigger groups</b> = the average share of points per real group, so bigger groups score higher; a single group counts a quarter, so two equal halves score twice one blob. The Asher options multiply their parts (bigger groups × inside density × stability), so the 2× really holds. <b>Inside density</b> = no empty gap inside a group (each group's points are joined by their shortest links, and the weakest link that splits off a real chunk must have a dense midpoint), and no cut through solid data (each point's nearest neighbour in each of 8 directions: links between groups should have empty midpoints).</p>
+          <div class="srch" data-r="ranges">${sliders.map(([id,l,lo,hi,st]) => {
+            const d = {k:[10,50,9], c:[.5,3,11], bend:[0,2,5]}[id];
+            return `<div class="srow"><label class="chk"><input type="checkbox" data-vary="${id}" ${id !== "bend" ? "checked" : ""}> ${l.split(" (")[0]}</label>
+              <label class="mini">from <input type="number" data-from="${id}" value="${d[0]}" min="${lo}" max="${hi}" step="${st}"></label>
+              <label class="mini">to <input type="number" data-to="${id}" value="${d[1]}" min="${lo}" max="${hi}" step="${st}"></label>
+              <label class="mini">values <input type="number" data-n="${id}" value="${d[2]}" min="2" max="25" step="1"></label></div>`; }).join("")}</div>
+          <div class="row"><label class="row" style="gap:6px;font-size:13.5px">Confidence <select data-r="conf" style="width:auto"><option value="asher">Asher: bigger groups + stability</option><option value="asher3">Asher: bigger groups + inside density + stability</option><option value="big">Asher: bigger groups only</option><option value="dens">inside density only</option><option value="both">self-grade + stability</option><option value="grade">self-grade only</option><option value="stab">stability only</option></select></label>
+            <button class="btn" type="button" data-r="search">Search</button><button class="btn ghost" type="button" data-r="sstop" hidden>Stop</button></div>
+          <div data-r="sout" hidden style="display:grid;gap:12px">
+            <p class="callout" data-r="ssum"></p>
+            <div class="row" style="align-items:flex-start;gap:16px">
+              <div style="display:grid;gap:6px;min-width:0;flex:1 1 300px"><div class="row" style="justify-content:space-between"><span class="eyebrow" data-r="maptitle">Confidence map</span>
+                <span class="chips"><button class="chip" type="button" data-map="conf" aria-pressed="true">confidence</button><button class="chip" type="button" data-map="ari" aria-pressed="false">real score (ARI)</button></span></div>
+                <canvas data-r="map" style="width:100%;max-width:520px;aspect-ratio:1.4;background:var(--soft);border-radius:8px;cursor:crosshair"></canvas>
+                <p class="note" data-r="maphint">Click a cell to load those settings.</p></div>
+              <div style="display:grid;gap:6px;flex:1 1 300px;min-width:0"><span class="eyebrow">Most confident settings</span><div class="grid" data-r="top" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div></div>
+            </div>
+          </div>
+        </div>`}
+      </div>
+    </div>
+    <div style="display:grid;gap:10px">
+      <div class="row" style="justify-content:space-between"><h3 data-r="ghead">Every dataset of this type</h3><span class="note" data-r="gsum"></span></div>
+      <div class="grid" data-r="grid"></div>
+    </div>`;
+  const $ = r => root.querySelector(`[data-r="${r}"]`), sel = $("data");
+  const opts = () => { const o = {}; sliders.forEach(([id]) => o[id] = +root.querySelector(`[data-s="${id}"]`).value); return o; };
+  const detachOn = () => $("detach").checked, gapV = () => +$("gap").value;
+  const holesOn = () => $("holes").checked, empV = () => +$("emp").value;
+  const tipsOn = () => isL && $("tips").checked, tipGroup = () => isL && $("tipgroup").checked, tauV = () => isL ? +$("tau").value : .5;
+  const run = (P, o) => { const r = isL ? runLearned(P, o) : runBean(P, o);
+    if(isL && (tipsOn() || tipGroup())){ const tt = tipTouches(P, r.pieces, r.view.F, tauV()); r.touch = tt.touches;
+      if(tipGroup()){ const par = new Map(), find = x => { while(par.get(x) !== x){ par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+        r.pieces.forEach(v => par.set(v, v)); tt.touches.forEach(t => par.set(find(t.a), find(t.b)));
+        const ids = new Map(); r.L = r.pieces.map(v => { const k = find(v); if(!ids.has(k)) ids.set(k, ids.size); return ids.get(k); }); r.tipGrouped = true; } }
+    if(holesOn()){ r.beforeH = new Set(r.L).size; const h = holeMerge(P, r.L, empV()); r.L = h.L; r.space = h; }
+    if(detachOn()){ r.before = new Set(r.L).size; r.L = detachSplit(P, r.L, gapV()); } return r; };
+  function fillSelect(){
+    const list = SETS.filter(s => S.type === "all" || s.type === S.type);
+    if(!list.some(s => s.id === S.id)) S.id = list[0].id;
+    sel.innerHTML = TYPES.filter(([t]) => t !== "all").map(([t,l]) => { const xs = list.filter(s => s.type === t); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+    sel.value = S.id;
+  }
+  function show(){
+    const s = byId(S.id), o = opts(), t = performance.now(), r = run(s.P, o), ms = Math.round(performance.now() - t), A = ari(s.L, r.L);
+    const blobs = $("blobs").checked, shapes = $("shapes").checked, K = new Set(s.L).size, G = new Set(r.L).size;
+    $("info").textContent = `${s.P.length} points · ${K} groups`;
+    plot($("truth"), s.P, s.L);
+    if(isL) plot($("pieces"), s.P, r.pieces, {view: r.view, blobs, shapes, tips: tipsOn(), touches: $("touchshow").checked ? r.touch : null});
+    plot($("out"), s.P, r.L, {view: r.view, blobs, shapes, peaks: !isL});
+    const a = $("ari"); a.textContent = fmt(A); a.className = "num " + cls(A);
+    $("groups").textContent = `${G} / ${K}`;
+    if(isL){ $("extra").textContent = `${r.info.pieces} → ${G}`; const b = ari(s.L, runBean(s.P, BEAN0).L), c = $("cmp"); c.textContent = fmt(b); c.className = "num " + cls(b);
+      $("res").textContent = `${s.name}: ${r.info.pieces} pieces; the transformer combined ${r.info.combined} of ${r.info.pairs} nearby pairs → ${G} groups (true ${K}). Bean peaks alone at its defaults scores ${fmt(b)}. ${ms} ms.`; }
+    else { $("extra").textContent = r.view.peaks.length; $("cmp").textContent = ms + " ms"; $("res").textContent = `${s.name}: ${G} groups found, ${K} true · ${r.view.peaks.length} peaks.`; }
+    if(r.touch) $("res").textContent += ` Tip touches: ${r.touch.length} between pieces${r.tipGrouped ? " (used for the grouping instead of the transformer)" : ""}.`;
+    if(r.space) $("res").textContent += ` Empty-space rule: ${r.space.holes.length} hole${r.space.holes.length === 1 ? "" : "s"}, ${r.space.shores.length} shoreline${r.space.shores.length === 1 ? "" : "s"}, ${r.beforeH} → ${new Set(detachOn() ? [] : r.L).size || "–"} groups before the detach rule.`.replace(" → – groups before the detach rule", "");
+    if(r.before != null) $("res").textContent += ` Detach rule: ${r.before} → ${G} groups.`;
+    $("spacecard").hidden = !r.space; if(r.space) drawSpace($("space"), s.P, r.L, r.space, empV());
+    $("new").hidden = !s.rand;
+  }
+  function gallery(){
+    const job = ++S.job, list = SETS.filter(s => S.type === "all" || s.type === S.type), o = opts(), grid = $("grid"), scores = [], base = [];
+    $("ghead").textContent = S.type === "all" ? "Every dataset" : `Every dataset: ${TYPES.find(t => t[0] === S.type)[1]}`;
+    grid.innerHTML = list.map(s => `<button class="card" type="button" data-id="${esc(s.id)}"><canvas></canvas><span class="nm">${esc(s.name)}</span><span class="meta">waiting…</span></button>`).join("");
+    const cards = [...grid.children]; let i = 0;
+    const step = () => {
+      if(job !== S.job) return;
+      if(i >= list.length){ const m = a => a.reduce((x,y) => x+y, 0) / a.length;
+        $("gsum").textContent = `${list.length} sets · average ARI ${fmt(m(scores))}${isL ? ` (bean peaks alone ${fmt(m(base))})` : ""} · ${scores.filter(v => v >= .8).length} near-perfect`; return; }
+      const s = list[i], r = run(s.P, o), A = ari(s.L, r.L); scores.push(A);
+      plot(cards[i].querySelector("canvas"), s.P, r.L, {view: r.view, blobs: true, W: 80, r: 1.5});
+      let meta = `ARI ${fmt(A)} · ${new Set(r.L).size}/${new Set(s.L).size} groups`;
+      if(isL){ const b = ari(s.L, runBean(s.P, BEAN0).L); base.push(b); meta = `bean ${fmt(b)} → ${fmt(A)} · ${new Set(r.L).size}/${new Set(s.L).size}`; }
+      cards[i].querySelector(".meta").textContent = meta;
+      $("gsum").textContent = `running ${i + 1} of ${list.length}…`; i++; setTimeout(step, 0);
+    };
+    step();
+  }
+  root.querySelector('[data-r="chips"]').addEventListener("click", e => { const b = e.target.closest("[data-t]"); if(!b) return; S.type = b.dataset.t;
+    root.querySelectorAll("[data-t]").forEach(c => c.setAttribute("aria-pressed", String(c === b))); fillSelect(); show(); gallery(); });
+  sel.addEventListener("change", () => { S.id = sel.value; show(); });
+  $("new").addEventListener("click", () => { const s = byId(S.id); const [P, L] = makeSet(rng((Math.random()*1e9)|0)); s.P = P; s.L = L; show(); });
+  root.querySelectorAll("[data-s]").forEach(el => { el.addEventListener("input", () => { root.querySelector(`[data-v="${el.dataset.s}"]`).textContent = el.value; }); el.addEventListener("change", () => { show(); gallery(); }); });
+  $("reset").addEventListener("click", () => { sliders.forEach(([id,,,,,v]) => { root.querySelector(`[data-s="${id}"]`).value = v; root.querySelector(`[data-v="${id}"]`).textContent = v; }); show(); gallery(); });
+  $("blobs").addEventListener("change", show); $("shapes").addEventListener("change", show);
+  $("detach").addEventListener("change", () => { show(); gallery(); });
+  if(isL){ ["tips","touchshow"].forEach(k => $(k).addEventListener("change", show)); $("tipgroup").addEventListener("change", () => { show(); gallery(); });
+    $("fade").addEventListener("input", () => { $("fadev").textContent = $("fade").value; }); $("fade").addEventListener("change", () => { TIPFADE = +$("fade").value; show(); if(tipGroup()) gallery(); });
+    $("tau").addEventListener("input", () => { $("tauv").textContent = $("tau").value; }); $("tau").addEventListener("change", () => { show(); if(tipGroup()) gallery(); }); }
+  $("holes").addEventListener("change", () => { show(); gallery(); });
+  $("emp").addEventListener("input", () => { $("empv").textContent = $("emp").value; }); $("emp").addEventListener("change", () => { if(holesOn()){ show(); gallery(); } });
+  $("gap").addEventListener("input", () => { $("gapv").textContent = $("gap").value; }); $("gap").addEventListener("change", () => { if(detachOn()){ show(); gallery(); } });
+  $("grid").addEventListener("click", e => { const c = e.target.closest("[data-id]"); if(!c) return; S.id = c.dataset.id; sel.value = S.id; show(); root.scrollIntoView({behavior: "smooth"}); });
+  if(!isL){
+    const SR = {job: 0, res: null, dims: [], map: "conf"};
+    const spec = () => sliders.map(([id,,lo,hi,st,v]) => {
+      const on = root.querySelector(`[data-vary="${id}"]`).checked, a = +root.querySelector(`[data-from="${id}"]`).value, b = +root.querySelector(`[data-to="${id}"]`).value;
+      const n = Math.max(2, Math.min(25, Math.round(+root.querySelector(`[data-n="${id}"]`).value)));
+      const vals = on ? [...new Set([...Array(n).keys()].map(i => { let x = a + (b - a)*i/(n - 1); x = Math.min(hi, Math.max(lo, Math.round(x/st)*st)); return +x.toFixed(3); }))] : [+root.querySelector(`[data-s="${id}"]`).value];
+      return {id, vals, on}; });
+    const count = () => { const sp = spec(), n = sp.reduce((a,d) => a*d.vals.length, 1); $("scount").textContent = `${n} combinations`; return n; };
+    root.querySelector('[data-r="ranges"]').addEventListener("input", count); count();
+    function densityLinks(P){
+      // every point's nearest neighbour in each of 8 directions (within 3 x its 7th-neighbour distance), and how dense
+      // the midpoint of each link is compared with its two ends. Computed once per dataset; labels don't matter here.
+      const n = P.length, D = P.map(a => P.map(b => Math.hypot(a[0]-b[0], a[1]-b[1])));
+      const r7 = D.map(row => row.slice().sort((a,b) => a-b)[Math.min(7, n-1)] + 1e-9);
+      const cnt = (x, y, rho) => { let c = 0; for(const q of P) if((q[0]-x)**2 + (q[1]-y)**2 <= rho*rho) c++; return c; };
+      const links = [], seen = new Set();
+      for(let i=0;i<n;i++){
+        const best = new Array(8).fill(-1);
+        for(let j=0;j<n;j++){ if(j === i || D[i][j] > 3*r7[i]) continue; const a = Math.atan2(P[j][1]-P[i][1], P[j][0]-P[i][0]), sct = ((Math.floor((a + Math.PI)/(Math.PI/4))) % 8 + 8) % 8;
+          if(best[sct] < 0 || D[i][j] < D[i][best[sct]]) best[sct] = j; }
+        for(const j of best){ if(j < 0) continue; const key = i < j ? i*n + j : j*n + i; if(seen.has(key)) continue; seen.add(key);
+          const rho = .5*(r7[i] + r7[j]), mid = cnt((P[i][0]+P[j][0])/2, (P[i][1]+P[j][1])/2, rho), ends = .5*(cnt(P[i][0], P[i][1], rho) + cnt(P[j][0], P[j][1], rho));
+          links.push([i, j, Math.min(1.5, mid/Math.max(ends, 1))]); }
+      }
+      return links;
+    }
+    function insideDensity(P, L){
+      // For each group: join its points with the shortest network of links (a minimum spanning tree), and find the
+      // weakest link that splits off a real chunk (at least 5% of the group): how dense is its midpoint compared with
+      // its two ends? An empty midpoint means the group bridges a gap. Score = size-weighted average over groups.
+      const C = SR.cache, groups = {}; L.forEach((v,i) => (groups[v] = groups[v] || []).push(i));
+      let tot = 0, w = 0;
+      for(const m of Object.values(groups)){
+        if(m.length < 3) continue;
+        const k = m.length, inT = new Array(k).fill(false), dist = new Array(k).fill(Infinity), par = new Array(k).fill(-1); dist[0] = 0;
+        const edges = [];
+        for(let it=0; it<k; it++){ let u = -1; for(let i=0;i<k;i++) if(!inT[i] && (u < 0 || dist[i] < dist[u])) u = i; inT[u] = true; if(par[u] >= 0) edges.push([par[u], u]);
+          for(let i=0;i<k;i++) if(!inT[i]){ const d = C.D[m[u]][m[i]]; if(d < dist[i]){ dist[i] = d; par[i] = u; } } }
+        const kids = m.map(() => []); edges.forEach(([a,b]) => kids[a].push(b)); const sub = new Array(k).fill(1), order = [], st = [0];
+        while(st.length){ const x = st.pop(); order.push(x); kids[x].forEach(y => st.push(y)); }
+        for(let t=order.length-1;t>=0;t--){ const x = order[t]; kids[x].forEach(y => sub[x] += sub[y]); }
+        let weak = 1; const minSide = Math.max(5, .05*k);
+        for(const [a,b] of edges){ if(Math.min(sub[b], k - sub[b]) < minSide) continue; weak = Math.min(weak, C.ratio(m[a], m[b])); }
+        tot += k*weak; w += k;
+      }
+      return w ? tot/w : 0;
+    }
+    function agree(a, b){   // ARI, except two answers that are both "one group" agree fully (ARI calls that 0)
+      const one = L => L.every(v => v === L[0]); if(one(a) && one(b)) return 1; return Math.max(0, ari(a, b)); }
+    function rankScore(xs){ const o = xs.map((v,i) => [v,i]).sort((a,b) => a[0]-b[0]), r = new Array(xs.length); o.forEach(([,i],k) => r[i] = xs.length > 1 ? k/(xs.length-1) : 1); return r; }
+    function finish(sp, grid){
+      const s0 = byId(S.id), dims = sp.filter(d => d.vals.length > 1), shape = sp.map(d => d.vals.length);
+      const idx = (c) => c.reduce((a,v,i) => a*shape[i] + v, 0);
+      // stability: average agreement (ARI) with the answers one step away in each varied setting
+      grid.forEach(g => { let t = 0, m = 0; sp.forEach((d,i) => { if(d.vals.length < 2) return; for(const dir of [-1,1]){ const c = g.c.slice(); c[i] += dir; if(c[i] < 0 || c[i] >= shape[i]) continue; t += agree(g.L, grid[idx(c)].L); m++; } }); g.stab = m ? t/m : 1; });
+      // Asher's bigger-groups score: average share of points per real group (bigger = better), with points in tiny
+      // groups not counted; one group on its own counts a quarter, so two equal halves (0.5) are twice one blob (0.25)
+      const n = s0.P.length; grid.forEach(g => { const sz = {}; g.L.forEach(v => sz[v] = (sz[v]||0) + 1);
+        const real = Object.values(sz).filter(v => v >= Math.max(3, .03*n)), K = real.length, inReal = real.reduce((a,b) => a+b, 0)/n;
+        g.K = K; g.big = K === 0 ? 0 : K === 1 ? .25*inReal : inReal/K;
+        let wc = 0, nc = 0; for(const [a, b, r] of SR.links) if(g.L[a] !== g.L[b]){ wc += r; nc++; }
+        const cross = nc ? Math.min(1, wc/nc) : 0;                 // links between groups should be empty
+        g.inside = insideDensity(s0.P, g.L);                       // no empty gap inside a group
+        g.dens = g.inside*(1 - cross); });
+      const how = $("conf").value, rg = rankScore(grid.map(g => g.grade)), rs = rankScore(grid.map(g => g.stab)), rb = rankScore(grid.map(g => g.big)), rd = rankScore(grid.map(g => g.dens));
+      grid.forEach((g,i) => g.conf = how === "grade" ? g.grade : how === "stab" ? g.stab : how === "big" ? g.big : how === "dens" ? g.dens
+        : how === "asher" ? g.big*g.stab : how === "asher3" ? g.big*Math.max(0, g.dens)*g.stab : (rg[i] + rs[i])/2);   // Asher's: multiply, so 2 groups really count twice 1
+      const best = grid.reduce((a,b) => b.conf > a.conf ? b : a), top = grid.reduce((a,b) => b.ari > a.ari ? b : a);
+      SR.res = {sp, grid, shape, dims, best, top, idx};
+      sliders.forEach(([id]) => { const v = best.o[id]; root.querySelector(`[data-s="${id}"]`).value = v; root.querySelector(`[data-v="${id}"]`).textContent = v; });
+      show();
+      const set = o => sliders.map(([id]) => `${id} ${o[id]}`).join(", ");
+      $("ssum").innerHTML = `Tried <b>${grid.length}</b> settings on <b>${esc(s0.name)}</b>. Most confident: <b>${esc(set(best.o))}</b> → ${new Set(best.L).size} groups, real score <b class="${cls(best.ari)}">${fmt(best.ari)}</b> (bigger-groups score ${best.big.toFixed(2)}, inside density ${best.dens.toFixed(2)}, self-grade ${best.grade.toFixed(2)}, stability ${fmt(best.stab)}). Best real score anywhere in the grid: <b>${fmt(top.ari)}</b> at ${esc(set(top.o))}${top === best ? " (the same pick)" : ""}. The default settings score ${fmt(ari(s0.L, runBean(s0.P, BEAN0).L))}. Its sliders are now set to the confident pick.`;
+      const tops = grid.slice().sort((a,b) => b.conf - a.conf).slice(0, 8);
+      $("top").innerHTML = tops.map((g,i) => `<button class="card" type="button" data-pick="${grid.indexOf(g)}"><canvas></canvas><span class="meta">${esc(set(g.o))}<br>conf ${g.conf.toFixed(2)} · ARI ${fmt(g.ari)}</span></button>`).join("");
+      [...$("top").children].forEach((c,i) => plot(c.querySelector("canvas"), s0.P, tops[i].L, {r: 1.3}));
+      $("sout").hidden = false; drawMap();
+    }
+    function drawMap(){
+      const R = SR.res; if(!R) return; const cv = $("map"), dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 400, h = Math.round(w/1.4);
+      cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+      const key = SR.map === "ari" ? "ari" : "conf", d = R.dims;
+      // two varied settings -> heatmap (third, if any, fixed at the confident pick); one -> a line
+      const bi = R.sp.map((s,i) => R.best.c[i]), padL = 44, padB = 30, padT = 8, padR = 8, W = w - padL - padR, H = h - padB - padT;
+      g.font = "11px IBM Plex Mono, monospace"; g.fillStyle = css("--muted");
+      if(d.length === 0){ g.fillText("Tick at least one setting to vary.", 10, 20); return; }
+      const ix = R.sp.indexOf(d[0]), iy = d.length > 1 ? R.sp.indexOf(d[1]) : -1;
+      const cells = R.grid.filter(gg => R.sp.every((s,i) => i === ix || i === iy || gg.c[i] === bi[i]));
+      const vals = cells.map(c => c[key]), lo = Math.min(...vals), hi = Math.max(...vals);
+      const norm = v => hi > lo ? (v - lo)/(hi - lo) : 1;
+      SR.cells = [];
+      if(iy < 0){
+        const nx = R.shape[ix]; g.strokeStyle = css("--accent"); g.lineWidth = 2; g.beginPath();
+        cells.forEach((c,k) => { const x = padL + (c.c[ix] + .5)/nx*W, y = padT + (1 - norm(c[key]))*H; k ? g.lineTo(x,y) : g.moveTo(x,y); SR.cells.push({x0: padL + c.c[ix]/nx*W, x1: padL + (c.c[ix]+1)/nx*W, y0: padT, y1: padT + H, g: c}); });
+        g.stroke(); cells.forEach(c => { const x = padL + (c.c[ix] + .5)/nx*W, y = padT + (1 - norm(c[key]))*H; g.fillStyle = c === R.best ? css("--ink") : css("--accent"); g.beginPath(); g.arc(x, y, c === R.best ? 5 : 3, 0, 6.2832); g.fill(); });
+      } else {
+        const nx = R.shape[ix], ny = R.shape[iy], cw = W/nx, ch = H/ny;
+        cells.forEach(c => { const t = norm(c[key]), x = padL + c.c[ix]*cw, y = padT + (ny - 1 - c.c[iy])*ch;
+          g.fillStyle = `hsl(${170 - 130*(1 - t)}, ${40 + 35*t}%, ${88 - 50*t}%)`; g.fillRect(x, y, cw + .5, ch + .5);
+          if(c === R.best){ g.strokeStyle = css("--ink"); g.lineWidth = 2.5; g.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3); }
+          if(c === R.top && key === "ari"){ g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.setLineDash([3,2]); g.strokeRect(x + 4, y + 4, cw - 8, ch - 8); g.setLineDash([]); }
+          SR.cells.push({x0: x, x1: x + cw, y0: y, y1: y + ch, g: c}); });
+        g.fillStyle = css("--muted"); const ys = R.sp[iy].vals; [0, ny - 1].forEach(k => g.fillText(String(ys[k]), 4, padT + (ny - 1 - k + .6)*ch));
+        g.save(); g.translate(12, padT + H/2); g.rotate(-Math.PI/2); g.textAlign = "center"; g.fillText(R.sp[iy].id, 0, 0); g.restore();
+      }
+      const xs = R.sp[ix].vals; g.fillStyle = css("--muted"); g.textAlign = "left"; g.fillText(String(xs[0]), padL, h - 14); g.textAlign = "right"; g.fillText(String(xs[xs.length - 1]), padL + W, h - 14); g.textAlign = "center"; g.fillText(R.sp[ix].id, padL + W/2, h - 3); g.textAlign = "left";
+      $("maptitle").textContent = `${key === "ari" ? "Real score (ARI)" : "Confidence"}: ${R.sp[ix].id}${iy >= 0 ? " × " + R.sp[iy].id : ""}${d.length > 2 ? ` (${d.slice(2).map(x => x.id).join(", ")} at the pick)` : ""} · ${fmt(lo)} to ${fmt(hi)}`;
+    }
+    function apply(g){ sliders.forEach(([id]) => { root.querySelector(`[data-s="${id}"]`).value = g.o[id]; root.querySelector(`[data-v="${id}"]`).textContent = g.o[id]; }); show(); }
+    $("map").addEventListener("click", e => { const r = $("map").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const c = (SR.cells || []).find(c => x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1); if(c) apply(c.g); });
+    $("top").addEventListener("click", e => { const c = e.target.closest("[data-pick]"); if(c) apply(SR.res.grid[+c.dataset.pick]); });
+    root.querySelectorAll("[data-map]").forEach(b => b.addEventListener("click", () => { SR.map = b.dataset.map; root.querySelectorAll("[data-map]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); drawMap(); }));
+    $("conf").addEventListener("change", () => { if(SR.res) finish(SR.res.sp, SR.res.grid); });
+    $("sstop").addEventListener("click", () => { SR.job++; $("sstop").hidden = true; $("search").disabled = false; $("ssum").textContent = "Stopped."; });
+    $("search").addEventListener("click", () => {
+      const sp = spec(), n = count(); if(n > 1500){ $("scount").textContent = `${n} combinations: too many, keep it under 1500`; return; }
+      const s0 = byId(S.id), job = ++SR.job, shape = sp.map(d => d.vals.length), grid = []; SR.links = densityLinks(s0.P); SR.cache = (() => { const P = s0.P, n = P.length, D = P.map(a => P.map(b => Math.hypot(a[0]-b[0], a[1]-b[1]))), r7 = D.map(row => row.slice().sort((a,b) => a-b)[Math.min(7, n-1)] + 1e-9), memo = new Map();
+        const cnt = (x, y, rho) => { let c = 0; for(const q of P) if((q[0]-x)**2 + (q[1]-y)**2 <= rho*rho) c++; return c; };
+        return {D, ratio(i, j){ const key = i < j ? i*n + j : j*n + i; if(memo.has(key)) return memo.get(key); const rho = .5*(r7[i] + r7[j]);
+          const v = Math.min(1, cnt((P[i][0]+P[j][0])/2, (P[i][1]+P[j][1])/2, rho) / Math.max(1, .5*(cnt(P[i][0], P[i][1], rho) + cnt(P[j][0], P[j][1], rho)))); memo.set(key, v); return v; }}; })();
+      const combos = []; (function rec(i, c){ if(i === sp.length){ combos.push(c); return; } for(let k=0;k<shape[i];k++) rec(i+1, c.concat(k)); })(0, []);
+      $("search").disabled = true; $("sstop").hidden = false; $("sout").hidden = false; $("top").innerHTML = ""; const t0 = performance.now(); let i = 0;
+      const step = () => {
+        if(job !== SR.job) return;
+        const until = performance.now() + 40;
+        while(i < combos.length && performance.now() < until){ const c = combos[i], o = {}; sp.forEach((d,j) => o[d.id] = d.vals[c[j]]);
+          const L = run(s0.P, o).L; grid.push({c, o, L, grade: selfGrade(s0.P, L).grade, ari: ari(s0.L, L)}); i++; }
+        const el = (performance.now() - t0)/1000;
+        $("ssum").textContent = `Trying settings: ${i} of ${combos.length} · ${el.toFixed(0)} s${i < combos.length ? ` · about ${Math.ceil(el/i*(combos.length - i))} s left` : ""}`;
+        if(i < combos.length){ setTimeout(step, 0); return; }
+        $("search").disabled = false; $("sstop").hidden = true; finish(sp, grid);
+      };
+      step();
+    });
+    sel.addEventListener("change", () => { SR.res = null; $("sout").hidden = true; });
+  }
+  let started = false;
+  return {start(){ if(started) return; started = true; fillSelect(); show(); gallery(); }};
+}
+
+/* ---------- by data type ---------- */
+let typesDone = false;
+function typeTable(){
+  if(typesDone) return; typesDone = true;
+  const res = {}, tb = document.getElementById("typetable"); let i = 0;
+  const step = () => {
+    if(i < SETS.length){ const s = SETS[i], b = runBean(s.P, BEAN0).L, t = runLearned(s.P, LEARN0).L;
+      (res[s.type] = res[s.type] || []).push([ari(s.L, b), ari(s.L, t), ari(s.L, detachSplit(s.P, b, 1.5)), ari(s.L, detachSplit(s.P, t, 1.5))]);
+      tb.innerHTML = `<tbody><tr><td>Running ${i + 1} of ${SETS.length}…</td></tr></tbody>`; i++; setTimeout(step, 0); return; }
+    const m = (a, k) => a.reduce((x,y) => x + y[k], 0) / a.length;
+    const rows = TYPES.filter(([t]) => t !== "all" && res[t]).map(([t,l]) => [l, res[t]]);
+    const all = Object.values(res).flat(), test = Object.entries(res).filter(([t]) => t !== "madeup").flatMap(([,v]) => v);
+    rows.push(["All 56 classic sets", test]); rows.push(["Everything", all]);
+    const dl = x => `<span class="${x >= 0 ? "good" : "bad"}">${x >= 0 ? "+" : ""}${fmt(x)}</span>`;
+    tb.innerHTML = `<thead><tr><th>Data type</th><th>Sets</th><th>Bean peaks</th><th>+ detach rule</th><th>Transformer grouping</th><th>+ detach rule</th><th>Transformer better / worse than bean</th></tr></thead><tbody>${rows.map(([l, v]) => { const b = m(v,0), t = m(v,1), bd = m(v,2), td = m(v,3);
+      return `<tr${l.startsWith("All") || l === "Everything" ? ' style="font-weight:600"' : ""}><td>${esc(l)}</td><td class="num">${v.length}</td><td class="num">${fmt(b)}<span class="bar b" style="width:${Math.max(0,b)*60}px"></span></td><td class="num">${fmt(bd)} ${dl(bd - b)}</td><td class="num">${fmt(t)}<span class="bar" style="width:${Math.max(0,t)*60}px"></span></td><td class="num">${fmt(td)} ${dl(td - t)}</td><td class="num">${v.filter(x => x[1] > x[0] + .01).length} / ${v.filter(x => x[1] < x[0] - .01).length}</td></tr>`; }).join("")}</tbody>`;
+    document.getElementById("typenote").textContent = "Data types are hand-labelled from what each set looks like. Bean peaks at default settings; transformer at its trained settings. \"+ detach rule\" = Asher's rule at gap 1.5. Scores computed live in your browser.";
+  };
+  step();
+}
+
+/* ---------- gravity ---------- */
+const GV = {ready: false, sim: null, t: 0, playing: false};
+function gvGet(id){ return +document.getElementById("gs-" + id).value; }
+function gvGroups(X, tog){   // points closer than tog are together (chains count): union-find
+  const n = X.length, par = [...Array(n).keys()], find = a => { while(par[a] !== a){ par[a] = par[par[a]]; a = par[a]; } return a; }, t2 = tog*tog;
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const dx = X[i][0]-X[j][0], dy = X[i][1]-X[j][1]; if(dx*dx + dy*dy < t2) par[find(i)] = find(j); }
+  const ids = new Map(); return X.map((_,i) => { const r = find(i); if(!ids.has(r)) ids.set(r, ids.size); return ids.get(r); });
+}
+function gvSimulate(){
+  const s = byId(document.getElementById("gvdata").value), P = s.P, n = P.length, r = r7Of(P), sg = r.slice().sort((a,b) => a-b)[Math.floor(n/2)];
+  const G = gvGet("G"), al = gvGet("a"), eps = gvGet("soft")*sg, tog = gvGet("tog")*sg, steps = gvGet("steps");
+  const rho = r.map(v => 1/(v*v)), mr = rho.reduce((a,b) => a+b, 0)/n, m = rho.map(v => Math.pow(v/mr, al));
+  const X = P.map(p => p.slice()), snaps = [], every = Math.max(1, Math.round(steps/150)), cap = .25*sg, e2 = eps*eps;
+  // overdamped motion: each step a point moves along its net pull, G x step, capped at a quarter of the typical spacing
+  const k = G*sg*sg*sg*2/n;
+  const snap = t => { const Lg = gvGroups(X, tog); snaps.push({t, X: X.map(p => p.slice()), L: Lg, K: new Set(Lg).size, A: ari(s.L, Lg)}); };
+  snap(0);
+  for(let t=1;t<=steps;t++){
+    const F = X.map(() => [0, 0]);
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){ const dx = X[j][0]-X[i][0], dy = X[j][1]-X[i][1], d2 = dx*dx + dy*dy + e2, f = 1/(d2*Math.sqrt(d2));
+      F[i][0] += m[j]*f*dx; F[i][1] += m[j]*f*dy; F[j][0] -= m[i]*f*dx; F[j][1] -= m[i]*f*dy; }
+    for(let i=0;i<n;i++){ let vx = k*F[i][0], vy = k*F[i][1]; const v = Math.hypot(vx, vy); if(v > cap){ vx *= cap/v; vy *= cap/v; } X[i][0] += vx; X[i][1] += vy; }
+    if(t % every === 0 || t === steps) snap(t);
+  }
+  // auto pick: middle of the longest stretch of snapshots with the same group count (2+ groups, ignoring groups under 2% of points)
+  const realK = sn => { const sz = {}; sn.L.forEach(v => sz[v] = (sz[v]||0) + 1); return Object.values(sz).filter(v => v >= Math.max(3, .02*n)).length; };
+  snaps.forEach(sn => sn.RK = realK(sn));
+  let best = null, i = 0; while(i < snaps.length){ let j = i; while(j+1 < snaps.length && snaps[j+1].RK === snaps[i].RK) j++; if(snaps[i].RK >= 2 && (!best || j-i > best[1]-best[0])) best = [i, j]; i = j+1; }
+  GV.sim = {s, snaps, m, sg, eps, k, cap, pick: best ? Math.floor((best[0]+best[1])/2) : snaps.length - 1, band: best};
+  const ts = document.getElementById("gs-time"); ts.max = snaps.length - 1; ts.value = GV.sim.pick; gvShow(GV.sim.pick);
+  const pk = snaps[GV.sim.pick];
+  document.getElementById("gvpick").textContent = `t ${pk.t}`;
+  document.getElementById("gvres").textContent = `${s.name}: simulated ${steps} steps. Auto pick: t ${pk.t}, ${pk.RK} real groups (steady for ${best ? snaps[best[1]].t - snaps[best[0]].t : 0} steps), real score ${fmt(pk.A)}. Best real score at any time: ${fmt(Math.max(...snaps.map(x => x.A)))}.`;
+}
+function gvField(X, m, eps, cv, w, pad, sc){   // arrows of the net pull on a 14 x 14 grid
+  const g = cv.getContext("2d"), N = 14, e2 = eps*eps, A = [];
+  for(let gy=0; gy<N; gy++) for(let gx=0; gx<N; gx++){ const x = (gx+.5)/N, y = (gy+.5)/N; let fx = 0, fy = 0;
+    for(let j=0;j<X.length;j++){ const dx = X[j][0]-x, dy = X[j][1]-y, d2 = dx*dx + dy*dy + e2, f = m[j]/(d2*Math.sqrt(d2)); fx += f*dx; fy += f*dy; }
+    A.push([x, y, fx, fy, Math.hypot(fx, fy)]); }
+  const mx = Math.max(...A.map(a => a[4])); g.strokeStyle = css("--muted"); g.fillStyle = css("--muted"); g.globalAlpha = .55; g.lineWidth = 1.2;
+  A.forEach(([x, y, fx, fy, f]) => { if(!f) return; const L = (.25 + .75*Math.log1p(9*f/mx)/Math.log(10))*sc/N*.8, ux = fx/f, uy = fy/f;
+    const x0 = pad + x*sc - ux*L/2, y0 = pad + y*sc - uy*L/2, x1 = x0 + ux*L, y1 = y0 + uy*L;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux*4 - uy*2.5, y1 - uy*4 + ux*2.5); g.lineTo(x1 - ux*4 + uy*2.5, y1 - uy*4 - ux*2.5); g.fill(); });
+  g.globalAlpha = 1;
+}
+function gvShow(i){
+  const S = GV.sim; if(!S) return; GV.t = i; const sn = S.snaps[i], s = S.s, cv = document.getElementById("gvsim");
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 300; cv.width = Math.round(w*dpr); cv.height = Math.round(w*dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,w); const pad = 6, sc = w - 2*pad;
+  if(document.getElementById("gvarrows").checked) gvField(sn.X, S.m, S.eps, cv, w, pad, sc);
+  if(document.getElementById("gvtrails").checked && i > 0){ g.lineWidth = 1; g.globalAlpha = .25;
+    for(let p=0;p<s.P.length;p++){ g.strokeStyle = PAL[sn.L[p] % PAL.length]; g.beginPath(); for(let q=0;q<=i;q+=Math.max(1, Math.floor(i/30))){ const X = S.snaps[q].X[p]; q ? g.lineTo(pad + X[0]*sc, pad + X[1]*sc) : g.moveTo(pad + X[0]*sc, pad + X[1]*sc); } g.lineTo(pad + sn.X[p][0]*sc, pad + sn.X[p][1]*sc); g.stroke(); } }
+  g.globalAlpha = .9; for(let p=0;p<s.P.length;p++){ g.fillStyle = PAL[sn.L[p] % PAL.length]; g.beginPath(); g.arc(pad + sn.X[p][0]*sc, pad + sn.X[p][1]*sc, Math.max(1.5, w/170)*Math.sqrt(Math.min(4, S.m[p])), 0, 6.2832); g.fill(); }
+  g.globalAlpha = 1;
+  plot(document.getElementById("gvout"), s.P, sn.L, {view: {F: null}, blobs: true});
+  const a = document.getElementById("gvari"); a.textContent = fmt(sn.A); a.className = "num " + cls(sn.A);
+  document.getElementById("gvgroups").textContent = `${sn.RK} / ${new Set(s.L).size}`;
+  document.getElementById("gvt").textContent = sn.t; document.getElementById("gv-time").textContent = sn.t;
+  document.getElementById("gvinfo").textContent = `${s.P.length} points · bigger dot = heavier`;
+  gvChart();
+}
+function gvChart(){
+  const S = GV.sim, cv = document.getElementById("gvchart"), dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = Math.round(w/4);
+  cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  const sn = S.snaps, padL = 30, padB = 16, W = w - padL - 8, H = h - padB - 8, maxK = Math.min(40, Math.max(...sn.map(x => x.RK), 2)), X = i => padL + i/(sn.length-1)*W;
+  if(S.band){ g.fillStyle = css("--accent-soft"); g.fillRect(X(S.band[0]), 8, Math.max(2, X(S.band[1]) - X(S.band[0])), H); }
+  g.strokeStyle = css("--muted"); g.globalAlpha = .7; g.beginPath(); sn.forEach((x,i) => { const y = 8 + (1 - Math.max(0, x.A))*H; i ? g.lineTo(X(i), y) : g.moveTo(X(i), y); }); g.stroke();
+  g.globalAlpha = 1; g.strokeStyle = css("--accent"); g.lineWidth = 2; g.beginPath(); sn.forEach((x,i) => { const y = 8 + (1 - Math.min(maxK, x.RK)/maxK)*H; i ? g.lineTo(X(i), y) : g.moveTo(X(i), y); }); g.stroke();
+  g.strokeStyle = css("--ink"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(GV.t), 4); g.lineTo(X(GV.t), 8 + H); g.stroke();
+  g.fillStyle = css("--muted"); g.font = "11px IBM Plex Mono, monospace"; g.fillText(String(maxK), 4, 16); g.fillText("0", 4, 8 + H); g.fillText("groups", padL + 4, 18);
+  g.fillText(`t ${sn[sn.length-1].t}`, w - 60, h - 3);
+}
+function gvInit(){
+  if(GV.ready) return; GV.ready = true;
+  const sel = document.getElementById("gvdata");
+  sel.innerHTML = TYPES.filter(([t]) => t !== "all").map(([t,l]) => { const xs = SETS.filter(s => s.type === t); return xs.length ? `<optgroup label="${l}">${xs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</optgroup>` : ""; }).join("");
+  sel.value = "g:blobs";
+  ["G","a","soft","tog","steps"].forEach(id => { const el = document.getElementById("gs-" + id); el.addEventListener("input", () => { document.getElementById("gv-" + id).textContent = el.value; }); el.addEventListener("change", gvRun); });
+  const ts = document.getElementById("gs-time"); ts.addEventListener("input", () => gvShow(+ts.value));
+  document.getElementById("gvchart").addEventListener("click", e => { if(!GV.sim) return; const r = e.target.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left - 30)/(r.width - 38))); const i = Math.round(f*(GV.sim.snaps.length - 1)); ts.value = i; gvShow(i); });
+  sel.addEventListener("change", gvRun); document.getElementById("gvrun").addEventListener("click", gvRun);
+  ["gvarrows","gvtrails"].forEach(id => document.getElementById(id).addEventListener("change", () => gvShow(GV.t)));
+  document.getElementById("gvplay").addEventListener("click", () => { if(!GV.sim) return; GV.playing = !GV.playing; document.getElementById("gvplay").textContent = GV.playing ? "Pause" : "Play";
+    if(GV.playing){ if(GV.t >= GV.sim.snaps.length - 1) GV.t = 0; const tick = () => { if(!GV.playing) return; const i = Math.min(GV.sim.snaps.length - 1, GV.t + 1); ts.value = i; gvShow(i);
+      if(i >= GV.sim.snaps.length - 1){ GV.playing = false; document.getElementById("gvplay").textContent = "Play"; return; } setTimeout(tick, 60); }; tick(); } });
+  gvRun();
+}
+function gvRun(){ GV.playing = false; document.getElementById("gvplay").textContent = "Play"; document.getElementById("gvres").textContent = "Simulating…"; setTimeout(gvSimulate, 20); }
+
+/* ---------- tabs ---------- */
+const B1 = bench(document.getElementById("tab-bean"), "bean"), B2 = COMBINE ? bench(document.getElementById("tab-learned"), "learned") : null;
+const tabs = [...document.querySelectorAll("#tabs button")];
+function showTab(name){
+  tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll("section.tab").forEach(s => s.hidden = s.id !== "tab-" + name);
+  try{ localStorage.setItem("bb-tab", name); }catch(e){}
+  if(name === "bean") B1.start(); if(name === "learned" && B2) B2.start(); if(name === "types") typeTable(); if(name === "gravity") gvInit();
+}
+tabs.forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+let first = "bean"; try{ first = localStorage.getItem("bb-tab") || "bean"; }catch(e){}
+const h = location.hash.replace("#",""); if(tabs.some(b => b.dataset.tab === h)) first = h;
+showTab(first);
+</script>

@@ -1,0 +1,532 @@
+{
+ "val": {
+  "transformer": 0.7439927458763123,
+  "deep net": 0.7336937189102173,
+  "default (k30, size 1.5)": 0.4935569763183594,
+  "best fixed setting": 0.6058838963508606,
+  "self-grade picks": 0.3836025893688202,
+  "playground tuner": 0.49429603597601607,
+  "oracle (best setting per set)": 0.8108057379722595
+ },
+ "val_diffs": {
+  "default (k30, size 1.5)": [
+   0.2504357099533081,
+   0.2406354397535324,
+   0.2603307068347931
+  ],
+  "best fixed setting": [
+   0.13810878992080688,
+   0.13108588755130768,
+   0.14502567052841187
+  ],
+  "deep net": [
+   0.01029893383383751,
+   0.006943770684301853,
+   0.013621977530419827
+  ],
+  "self-grade picks": [
+   0.3603900969028473,
+   0.34947437047958374,
+   0.3713407814502716
+  ],
+  "playground tuner": [
+   0.24969666862544168,
+   0.23991313344584717,
+   0.2595092430204042
+  ]
+ },
+ "bench": {
+  "transformer": 0.7775958180427551,
+  "deep net": 0.7470291256904602,
+  "default (k30, size 1.5)": 0.4047791659832001,
+  "best fixed setting": 0.6616708040237427,
+  "self-grade picks": 0.24737916886806488,
+  "playground tuner": 0.40508750000000004,
+  "oracle (best setting per set)": 0.8974625468254089
+ },
+ "bench_diffs": {
+  "default (k30, size 1.5)": [
+   0.37281668186187744,
+   0.21412739157676697,
+   0.5257946848869324
+  ],
+  "best fixed setting": [
+   0.11592499166727066,
+   -0.0013420783216133714,
+   0.24348345398902893
+  ],
+  "deep net": [
+   0.030566668137907982,
+   0.005340625066310167,
+   0.05992959067225456
+  ],
+  "self-grade picks": [
+   0.530216634273529,
+   0.4144403338432312,
+   0.6432099342346191
+  ],
+  "playground tuner": [
+   0.3725083354274432,
+   0.21919031301786504,
+   0.5179480217760801
+  ]
+ },
+ "verdict": "NO WIN",
+ "per_set": [
+  {
+   "name": "fcps/engytime",
+   "transformer": 0.7954000234603882,
+   "deep net": 0.7681000232696533,
+   "default (k30, size 1.5)": 0.7954000234603882,
+   "best fixed setting": 0.8093000054359436,
+   "self-grade picks": 0.6385999917984009,
+   "playground tuner": 0.8093,
+   "oracle (best setting per set)": 0.823199987411499,
+   "pick": 393,
+   "top5": [
+    393,
+    392,
+    195,
+    352,
+    353
+   ]
+  },
+  {
+   "name": "fcps/twodiamonds",
+   "transformer": 0.9846000075340271,
+   "deep net": 0.9846000075340271,
+   "default (k30, size 1.5)": 0.9846000075340271,
+   "best fixed setting": 0.7749000191688538,
+   "self-grade picks": 0.02459999918937683,
+   "playground tuner": 0.9846,
+   "oracle (best setting per set)": 0.9846000075340271,
+   "pick": 394,
+   "top5": [
+    394,
+    395,
+    353,
+    352,
+    392
+   ]
+  },
+  {
+   "name": "fcps/wingnut",
+   "transformer": 0.7019000053405762,
+   "deep net": 0.5551000237464905,
+   "default (k30, size 1.5)": 0.4456999897956848,
+   "best fixed setting": 0.9846000075340271,
+   "self-grade picks": 0.016699999570846558,
+   "playground tuner": 0.7019,
+   "oracle (best setting per set)": 0.9846000075340271,
+   "pick": 394,
+   "top5": [
+    394,
+    353,
+    352,
+    395,
+    393
+   ]
+  },
+  {
+   "name": "graves/dense",
+   "transformer": 0.9803000092506409,
+   "deep net": 0.9803000092506409,
+   "default (k30, size 1.5)": 0.9602000117301941,
+   "best fixed setting": 0.9800000190734863,
+   "self-grade picks": 0.01640000008046627,
+   "playground tuner": 0.9602,
+   "oracle (best setting per set)": 0.9803000092506409,
+   "pick": 348,
+   "top5": [
+    348,
+    114,
+    115,
+    193,
+    75
+   ]
+  },
+  {
+   "name": "other/hdbscan",
+   "transformer": 0.6419000029563904,
+   "deep net": 0.42879998683929443,
+   "default (k30, size 1.5)": 0.09989999979734421,
+   "best fixed setting": 0.6313999891281128,
+   "self-grade picks": 0.09830000251531601,
+   "playground tuner": 0.0999,
+   "oracle (best setting per set)": 0.6746000051498413,
+   "pick": 336,
+   "top5": [
+    336,
+    378,
+    258,
+    252,
+    294
+   ]
+  },
+  {
+   "name": "sipu/a1",
+   "transformer": 0.7272999882698059,
+   "deep net": 0.7272999882698059,
+   "default (k30, size 1.5)": 0.09480000287294388,
+   "best fixed setting": 0.362199991941452,
+   "self-grade picks": 0.09480000287294388,
+   "playground tuner": 0.0948,
+   "oracle (best setting per set)": 0.8917999863624573,
+   "pick": 92,
+   "top5": [
+    92,
+    88,
+    10,
+    14,
+    11
+   ]
+  },
+  {
+   "name": "sipu/a2",
+   "transformer": 0.763700008392334,
+   "deep net": 0.763700008392334,
+   "default (k30, size 1.5)": 0.04520000144839287,
+   "best fixed setting": 0.1665000021457672,
+   "self-grade picks": 0.024299999698996544,
+   "playground tuner": 0.0452,
+   "oracle (best setting per set)": 0.8977000117301941,
+   "pick": 86,
+   "top5": [
+    86,
+    46,
+    8,
+    50,
+    10
+   ]
+  },
+  {
+   "name": "sipu/a3",
+   "transformer": 0.7900000214576721,
+   "deep net": 0.7900000214576721,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.12540000677108765,
+   "self-grade picks": 0.7087000012397766,
+   "playground tuner": 0.0075,
+   "oracle (best setting per set)": 0.8112999796867371,
+   "pick": 86,
+   "top5": [
+    86,
+    8,
+    4,
+    46,
+    50
+   ]
+  },
+  {
+   "name": "sipu/aggregation",
+   "transformer": 0.8531000018119812,
+   "deep net": 0.7197999954223633,
+   "default (k30, size 1.5)": 0.40369999408721924,
+   "best fixed setting": 0.8531000018119812,
+   "self-grade picks": 0.40369999408721924,
+   "playground tuner": 0.4037,
+   "oracle (best setting per set)": 0.8844000101089478,
+   "pick": 32,
+   "top5": [
+    32,
+    152,
+    33,
+    153,
+    74
+   ]
+  },
+  {
+   "name": "sipu/d31",
+   "transformer": 0.8812000155448914,
+   "deep net": 0.8812000155448914,
+   "default (k30, size 1.5)": 0.05990000069141388,
+   "best fixed setting": 0.26989999413490295,
+   "self-grade picks": 0.004699999932199717,
+   "playground tuner": 0.0599,
+   "oracle (best setting per set)": 0.8971999883651733,
+   "pick": 10,
+   "top5": [
+    10,
+    88,
+    92,
+    46,
+    86
+   ]
+  },
+  {
+   "name": "sipu/flame",
+   "transformer": 0.6726999878883362,
+   "deep net": 0.4975999891757965,
+   "default (k30, size 1.5)": 0.9501000046730042,
+   "best fixed setting": 0.9666000008583069,
+   "self-grade picks": 0.0203000009059906,
+   "playground tuner": 0.0,
+   "oracle (best setting per set)": 1.0,
+   "pick": 230,
+   "top5": [
+    230,
+    231,
+    263,
+    262,
+    383
+   ]
+  },
+  {
+   "name": "sipu/r15",
+   "transformer": 0.9824000000953674,
+   "deep net": 0.9824000000953674,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.8687000274658203,
+   "self-grade picks": 0.01810000091791153,
+   "playground tuner": 0.1257,
+   "oracle (best setting per set)": 0.9824000000953674,
+   "pick": 20,
+   "top5": [
+    20,
+    23,
+    100,
+    101,
+    142
+   ]
+  },
+  {
+   "name": "sipu/s1",
+   "transformer": 0.926800012588501,
+   "deep net": 0.926800012588501,
+   "default (k30, size 1.5)": 0.16369999945163727,
+   "best fixed setting": 0.8374999761581421,
+   "self-grade picks": 0.05389999970793724,
+   "playground tuner": 0.1304,
+   "oracle (best setting per set)": 0.9666000008583069,
+   "pick": 172,
+   "top5": [
+    172,
+    173,
+    20,
+    21,
+    176
+   ]
+  },
+  {
+   "name": "sipu/s2",
+   "transformer": 0.870199978351593,
+   "deep net": 0.8072999715805054,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.7993999719619751,
+   "self-grade picks": 0.19329999387264252,
+   "playground tuner": 0.0303,
+   "oracle (best setting per set)": 0.9416999816894531,
+   "pick": 171,
+   "top5": [
+    171,
+    170,
+    95,
+    17,
+    94
+   ]
+  },
+  {
+   "name": "sipu/s3",
+   "transformer": 0.5092999935150146,
+   "deep net": 0.5092999935150146,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.34929999709129333,
+   "self-grade picks": 0.04430000111460686,
+   "playground tuner": 0.0676,
+   "oracle (best setting per set)": 0.7590000033378601,
+   "pick": 92,
+   "top5": [
+    92,
+    170,
+    88,
+    10,
+    15
+   ]
+  },
+  {
+   "name": "sipu/s4",
+   "transformer": 0.5942000150680542,
+   "deep net": 0.5052000284194946,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.16509999334812164,
+   "self-grade picks": 0.20649999380111694,
+   "playground tuner": 0.059,
+   "oracle (best setting per set)": 0.6409000158309937,
+   "pick": 254,
+   "top5": [
+    254,
+    179,
+    255,
+    336,
+    178
+   ]
+  },
+  {
+   "name": "sipu/unbalance",
+   "transformer": 0.9919000267982483,
+   "deep net": 0.9797000288963318,
+   "default (k30, size 1.5)": 0.9024999737739563,
+   "best fixed setting": 0.8982999920845032,
+   "self-grade picks": 0.47099998593330383,
+   "playground tuner": 0.9025,
+   "oracle (best setting per set)": 0.9970999956130981,
+   "pick": 348,
+   "top5": [
+    348,
+    122,
+    242,
+    246,
+    123
+   ]
+  },
+  {
+   "name": "wut/mk1",
+   "transformer": 0.9884999990463257,
+   "deep net": 0.9884999990463257,
+   "default (k30, size 1.5)": 0.9884999990463257,
+   "best fixed setting": 0.9884999990463257,
+   "self-grade picks": 0.5713000297546387,
+   "playground tuner": 0.9885,
+   "oracle (best setting per set)": 0.9884999990463257,
+   "pick": 349,
+   "top5": [
+    349,
+    351,
+    350,
+    348,
+    346
+   ]
+  },
+  {
+   "name": "wut/trajectories",
+   "transformer": 0.5184999704360962,
+   "deep net": 0.5697000026702881,
+   "default (k30, size 1.5)": 1.0,
+   "best fixed setting": 0.8004000186920166,
+   "self-grade picks": 0.3285999894142151,
+   "playground tuner": 1.0,
+   "oracle (best setting per set)": 1.0,
+   "pick": 254,
+   "top5": [
+    254,
+    177,
+    255,
+    20,
+    21
+   ]
+  },
+  {
+   "name": "wut/x1",
+   "transformer": 1.0,
+   "deep net": 1.0,
+   "default (k30, size 1.5)": 0.6658999919891357,
+   "best fixed setting": 1.0,
+   "self-grade picks": 0.4799000024795532,
+   "playground tuner": 0.6659,
+   "oracle (best setting per set)": 1.0,
+   "pick": 225,
+   "top5": [
+    225,
+    224,
+    227,
+    226,
+    260
+   ]
+  },
+  {
+   "name": "wut/x2",
+   "transformer": 0.7429999709129333,
+   "deep net": 0.7429999709129333,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.0,
+   "self-grade picks": 0.3050000071525574,
+   "playground tuner": 0.0,
+   "oracle (best setting per set)": 0.754800021648407,
+   "pick": 338,
+   "top5": [
+    338,
+    339,
+    260,
+    261,
+    257
+   ]
+  },
+  {
+   "name": "wut/x3",
+   "transformer": 0.5221999883651733,
+   "deep net": 0.5221999883651733,
+   "default (k30, size 1.5)": 0.0,
+   "best fixed setting": 0.9156000018119812,
+   "self-grade picks": 0.05950000137090683,
+   "playground tuner": 0.4306,
+   "oracle (best setting per set)": 0.9156000018119812,
+   "pick": 254,
+   "top5": [
+    254,
+    336,
+    255,
+    258,
+    256
+   ]
+  },
+  {
+   "name": "wut/z2",
+   "transformer": 0.5182999968528748,
+   "deep net": 0.5182999968528748,
+   "default (k30, size 1.5)": 0.5404000282287598,
+   "best fixed setting": 0.5159000158309937,
+   "self-grade picks": 0.5404000282287598,
+   "playground tuner": 0.5404,
+   "oracle (best setting per set)": 0.7627999782562256,
+   "pick": 338,
+   "top5": [
+    338,
+    384,
+    342,
+    339,
+    340
+   ]
+  },
+  {
+   "name": "wut/z3",
+   "transformer": 0.7049000263214111,
+   "deep net": 0.7797999978065491,
+   "default (k30, size 1.5)": 0.6141999959945679,
+   "best fixed setting": 0.8174999952316284,
+   "self-grade picks": 0.6141999959945679,
+   "playground tuner": 0.6142,
+   "oracle (best setting per set)": 1.0,
+   "pick": 153,
+   "top5": [
+    153,
+    152,
+    33,
+    32,
+    154
+   ]
+  }
+ ],
+ "bestfixed": 33,
+ "chosen": {
+  "transformer": [
+   true,
+   1,
+   true
+  ],
+  "deep net": [
+   false,
+   0,
+   true
+  ]
+ },
+ "all_models": {
+  "tr seed0 tta0": 0.7436701655387878,
+  "tr seed0 tta1": 0.7417640089988708,
+  "tr seed1 tta0": 0.743312656879425,
+  "tr seed1 tta1": 0.7439927458763123,
+  "dn seed0 tta0": 0.7336936593055725,
+  "dn seed0 tta1": 0.7336937189102173,
+  "dn seed1 tta0": 0.7319425344467163,
+  "dn seed1 tta1": 0.7313158512115479
+ }
+}
